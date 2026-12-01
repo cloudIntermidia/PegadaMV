@@ -57,6 +57,11 @@ namespace Pegada.Core.ViewModels
         private string _paisDescricao;
         public string PaisDescricao { get => _paisDescricao; set => SetProperty(ref _paisDescricao, value); }
 
+        // "Email NFE" da tela: o iOS mostra c.email (coluna Email), que vem vazia em cliente novo cadastrado no
+        // app (o formulário grava só EmailNFE). Mostra EmailNFE e cai para Email quando vier vazio.
+        private string _emailNfeUI;
+        public string EmailNfeUI { get => _emailNfeUI; set => SetProperty(ref _emailNfeUI, value); }
+
         private string _cepUI;
         public string CepUI { get => _cepUI; set => SetProperty(ref _cepUI, value); }
 
@@ -175,6 +180,8 @@ namespace Pegada.Core.ViewModels
 
             // Equivalente a "mc.nomeRepresentante" em -atualizaTela (CadastroViewController, PegadaIOS).
             Cliente.Representante = await _clienteRepository.BuscarRepresentantePorCliente(Cliente);
+
+            EmailNfeUI = !string.IsNullOrWhiteSpace(Cliente.EmailNFE) ? Cliente.EmailNFE : Cliente.Email;
 
             CepUI = FormatarCepUI(Cliente.EnderecoPrincipal?.CEP);
 
@@ -364,34 +371,39 @@ namespace Pegada.Core.ViewModels
                     return;
                 }
 
-                var listClientes = await _clienteRepository.BuscarClientesTransmitir(new BuscarClienteCommand(Session.USUARIO_LOGADO.CodPessoa, Session.USUARIO_LOGADO.CodMarca, null, Session.USUARIO_LOGADO.CodTipoPessoa, FiltroPesquisa)).ConfigureAwait(false);
+                // -transmiteCadastros (CadastroViewController, PegadaIOS): limpaCadastros + ajustaCadastroClientePreposto,
+                // depois todos os clientes em digitação (+clientesInDigitacao).
+                await Pegada.Core.Services.TransmissaoClienteService.PrepararCadastrosParaTransmissao(_clienteRepository, Session.USUARIO_LOGADO.CodPessoa, Session.USUARIO_LOGADO.CodTipoPessoa);
+                var listClientes = await Pegada.Core.Services.TransmissaoClienteService.BuscarClientesEmDigitacao(_clienteRepository);
 
                 if (listClientes.Count > 0)
                 {
-
+                    // -transmiteCadastros (PegadaIOS): todo cliente em situação 50 é transmitido, inclusive cliente do ERP editado;
+                    // retorno sem sucesso para e mostra o erro do servidor (antes mostrava "enviados com sucesso" mesmo com falha).
+                    string msg;
                     UserDialogs.Instance.ShowLoading($"Transmitindo o cadastros...");
-                    foreach (var cliente in listClientes)
+                    try
                     {
-                        // -transmiteCadastros (PegadaIOS): todo cliente em situação 50 é transmitido, inclusive cliente do ERP editado.
-                        var clienteERP = cliente.CodPessoaCliente.Contains(".") ? await _clienteRepository.BuscarClienteIntegrado(cliente.CNPJ) : null;
-                        if (clienteERP == null)
-                        {
-                            var resultTransmissaoCliente = await ServiceUtility.TransmitirCliente(_clienteRepository, _parametroSincronizacaRepository, cliente.CodPessoaCliente);
-                            if (resultTransmissaoCliente.SUCCESS.ToString().ToUpper() == "TRUE")
-                            {
-                                await _clienteRepository.AtualizarClienteIntegrado(cliente.CodPessoaCliente, resultTransmissaoCliente.CODIGO.ToString());
-                            }
-                        }
+                        msg = await Pegada.Core.Services.TransmissaoClienteService.TransmitirClientes(_clienteRepository, _parametroSincronizacaRepository, listClientes);
                     }
-                    UserDialogs.Instance.HideLoading();
+                    finally
+                    {
+                        UserDialogs.Instance.HideLoading();
+                    }
 
-                    string msg = new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("PegCadClienteMsgCadastrosEnviados");
-                    await UserDialogs.Instance.AlertAsync(msg, AppName);
+                    await UserDialogs.Instance.AlertAsync(msg, new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("PegCadClienteTransClienteTitulo"));
+                    await RecarregarClienteEditado(); // situação passa a "Transmitido" (51)
                 }
                 else {
-                    string msg = new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("PegCadClienteMsgNenhumCadastro");
-                    await UserDialogs.Instance.AlertAsync(msg, AppName);
+                    // "EdicaoAtendimentoVC_NoCadastroDigitacao" com título "Global_Atencao" (PegadaIOS)
+                    await UserDialogs.Instance.AlertAsync(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("PegCadClienteMsgNenhumCadastro"), new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("GlobalTituloAtencao"));
                 }
+            }
+            catch (Pegada.Core.Services.TransmissaoClienteException ex)
+            {
+                // Alerta "Global_Erro" do -transmiteCadastros (PegadaIOS); os já transmitidos antes do erro continuam 51.
+                await UserDialogs.Instance.AlertAsync($"{ex.Message}.", new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("PegCadClienteErro"));
+                await RecarregarClienteEditado();
             }
             catch (Exception ex)
             {

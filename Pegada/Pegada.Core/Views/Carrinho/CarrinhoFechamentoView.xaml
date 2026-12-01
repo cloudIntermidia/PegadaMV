@@ -76,9 +76,15 @@
                                    TextColor="Red"
                                    HorizontalTextAlignment="Center"/>
 
+                            <!-- Códigos dos carrinhos: altura fixa de 3 linhas e corte no fim,
+                                 para os campos abaixo nunca mudarem de posição -->
                             <Label Text="{Binding BindingContext.CodigosCarrinhos, Source={x:Reference this}}"
                                    TextColor="Red"
                                    FontAttributes="Bold"
+                                   MaxLines="3"
+                                   LineBreakMode="TailTruncation"
+                                   HeightRequest="64"
+                                   VerticalTextAlignment="Start"
                                    HorizontalTextAlignment="Center"/>
 
                             <!-- LINHA PRAZO / BONIF / SEMANA -->

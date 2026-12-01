@@ -1524,8 +1524,11 @@ namespace Pegada.Core.ViewModels
                     }
                     else
                     {
-                        lstPedidosSemErros.Add(pedido.CodCarrinho);
-                        lstPedidosSemErros.Add(resultTransmissao.CODIGO.ToString());
+                        // Uma linha por pedido; o código do servidor só aparece se for diferente do carrinho.
+                        string codigoServidor = resultTransmissao.CODIGO?.ToString();
+                        lstPedidosSemErros.Add(string.IsNullOrWhiteSpace(codigoServidor) || codigoServidor == pedido.CodCarrinho
+                            ? pedido.CodCarrinho
+                            : $"{pedido.CodCarrinho} - {codigoServidor}");
 
                         //SALVA CARRINHO TRANSMITIDO PARA ABATIMENTO DE ESTOQUE
                         await _carrinhoRepository.CadastraCarrinhoHistorico(pedido.CodCarrinho);
@@ -1533,6 +1536,12 @@ namespace Pegada.Core.ViewModels
 
                         resultTransmissao.CodCarrinho = pedido.CodCarrinho;
                         lstPedidosModel.Add(resultTransmissao);
+
+                        // Grava 98 já aqui, carrinho a carrinho: se algo falhar depois, o que o servidor aceitou não fica
+                        // como digitação/criticado. Um carrinho que estava criticado (99) e agora foi aceito perde as críticas.
+                        await _carrinhoRepository.AtualizarPedidoImplantado(codigoServidor, "98", pedido.CodCarrinho);
+                        await ServiceLocator.Current.GetInstance<Pegada.Core.Repositories.CriticaCarrinhoRepository>().LimparCriticas(pedido.CodCarrinho);
+                        TransmissaoLogger.Log($"Transmitir: pedido {pedido.CodCarrinho} gravado como 98 (pedido {codigoServidor}), críticas limpas.");
 
                         // iOS: cliente novo (código com ".") aguarda o cadastro no ERP e não recebe o e-mail do pedido.
                         if (pedido.CodPessoaCliente == null || !pedido.CodPessoaCliente.Contains("."))
@@ -1553,18 +1562,15 @@ namespace Pegada.Core.ViewModels
 
                 if (lstPedidosComErrosTransmissao.Count() > 0)
                 {
-                    await Xamarin.Essentials.MainThread.InvokeOnMainThreadAsync(async () =>
-                    {
-                        string message = string.Join("\n", lstPedidosComErrosTransmissao);
-                        await UserDialogs.Instance.AlertAsync(T("CarrinhoPageVMMessagePedidoComErroTransmissao") + "\n" + message, T("CarrinhoTituloTransmissao"), "OK");
-                    });
+                    string message = string.Join("\n", lstPedidosComErrosTransmissao);
+                    await Pegada.Core.Views.Shared.MensagemRolavelPopup.ExibirAsync(T("CarrinhoPageVMMessagePedidoComErroTransmissao") + "\n" + message, T("CarrinhoTituloTransmissao"));
 
                 }
 
                 if (lstPedidosCriticados.Count > 0)
                 {
                     string message = string.Join("\n", lstPedidosCriticados);
-                    await UserDialogs.Instance.AlertAsync(T("TransmissaoMsgCarrinhoCriticado") + "\n" + message, T("CarrinhoTituloTransmissao"), "OK");
+                    await Pegada.Core.Views.Shared.MensagemRolavelPopup.ExibirAsync(T("TransmissaoMsgCarrinhoCriticado") + "\n" + message, T("CarrinhoTituloTransmissao"));
 
                     // Sem pedido transmitido o Load abaixo não roda; recarrega para o carrinho aparecer como criticado.
                     if (lstPedidosSemErros.Count == 0)
@@ -1574,23 +1580,22 @@ namespace Pegada.Core.ViewModels
                 if (lstPedidosSemErros.Count() > 0)
                 {
 
-                    foreach (var result in lstPedidosModel)
+                    // Atendimento sem carrinho em digitação deve ser fechado. Verificado uma vez só, depois de todos os 98:
+                    // antes era por pedido e, ao retransmitir carrinhos criticados (99 não conta como aberto), o 1º fechava o
+                    // atendimento, zerava a sessão e o 2º estourava NullReference — os demais ficavam criticados no app.
+                    if (Session.ATENDIMENTO_ATUAL != null)
                     {
-                        await _carrinhoRepository.AtualizarPedidoImplantado(result.CODIGO.ToString(), "98", result.CodCarrinho);
-
-                        //Atendimento não tem mais carrinho em edição,
-                        //devemos fechar.
                         var carrinhoEmDigitacao = await _atendimentoRepository.BuscarCarrinhosAbertos(Session.ATENDIMENTO_ATUAL.CodAtendimento);
                         if (carrinhoEmDigitacao == null || carrinhoEmDigitacao.Count == 0)
                         {
                             await _atendimentoRepository.FecharAtendimento(Session.ATENDIMENTO_ATUAL.CodAtendimento);
                             Session.ATENDIMENTO_ATUAL = null;
                         }
-                        Session.QtdCar = carrinhoEmDigitacao.Count();
+                        Session.QtdCar = carrinhoEmDigitacao?.Count ?? 0;
                     }
 
-                    string message = string.Join(T("CarrinhoMsgPedidosEnviadosSucesso") + "\n", lstPedidosSemErros);
-                    await UserDialogs.Instance.AlertAsync(message, AppName);
+                    string message = T("CarrinhoMsgPedidosEnviadosSucesso") + "\n\n" + string.Join("\n", lstPedidosSemErros.Distinct());
+                    await Pegada.Core.Views.Shared.MensagemRolavelPopup.ExibirAsync(message, AppName);
                     await Load();
 
                     // enviaPedidosPorEmail (iOS): ao confirmar a mensagem de sucesso, oferece o envio do PDF por e-mail ao cliente.

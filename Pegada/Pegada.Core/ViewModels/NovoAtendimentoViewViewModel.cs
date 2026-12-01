@@ -854,34 +854,37 @@ namespace Pegada.Core.ViewModels
                 if (!confirm)
                     return;
 
-                var listClientes = await _clienteRepository.BuscarClientesTransmitir(new BuscarClienteCommand(Session.USUARIO_LOGADO.CodPessoa, Session.USUARIO_LOGADO.CodMarca, null, Session.USUARIO_LOGADO.CodTipoPessoa, FiltroPesquisa)).ConfigureAwait(false);
+                // -transmiteCadastros (EdicaoAtendimentoViewController, PegadaIOS): todos os clientes em digitação (+clientesInDigitacao).
+                var listClientes = await Pegada.Core.Services.TransmissaoClienteService.BuscarClientesEmDigitacao(_clienteRepository);
 
                 if (listClientes.Count > 0)
                 {
+                    // -transmiteCadastros (EdicaoAtendimentoViewController, PegadaIOS): transmite todos em situação 50 com o
+                    // JSON do iOS; retorno sem sucesso para e mostra o erro do servidor.
+                    string msg;
                     UserDialogs.Instance.ShowLoading("Transmitindo o cadastros...");
-                    foreach (var cliente in listClientes)
+                    try
                     {
-                        if (cliente.CodPessoaCliente.Contains("."))
-                        {
-                            var clienteERP = await _clienteRepository.BuscarClienteIntegrado(cliente.CNPJ);
-                            if (clienteERP == null)
-                            {
-                                var resultTransmissaoCliente = await ServiceUtility.TransmitirCliente(_clienteRepository, _parametroSincronizacaRepository, cliente.CodPessoaCliente);
-                                if (resultTransmissaoCliente.SUCCESS.ToString().ToUpper() == "TRUE")
-                                {
-                                    await _clienteRepository.AtualizarClienteIntegrado(cliente.CodPessoaCliente, resultTransmissaoCliente.CODIGO.ToString());
-                                }
-                            }
-                        }
+                        msg = await Pegada.Core.Services.TransmissaoClienteService.TransmitirClientes(_clienteRepository, _parametroSincronizacaRepository, listClientes);
                     }
-                    UserDialogs.Instance.HideLoading();
+                    finally
+                    {
+                        UserDialogs.Instance.HideLoading();
+                    }
 
-                    await UserDialogs.Instance.AlertAsync("Cadastros enviados com sucesso!", AppName);
+                    await UserDialogs.Instance.AlertAsync(msg, new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("PegCadClienteTransClienteTitulo"));
+                    PesquisarCliente();
                 }
                 else
                 {
-                    await UserDialogs.Instance.AlertAsync("Nenhum cadastro encontrado para transmissão.", AppName);
+                    // "EdicaoAtendimentoVC_NoCadastroDigitacao" com título "Global_Atencao" (PegadaIOS)
+                    await UserDialogs.Instance.AlertAsync(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("PegCadClienteMsgNenhumCadastro"), new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("GlobalTituloAtencao"));
                 }
+            }
+            catch (Pegada.Core.Services.TransmissaoClienteException ex)
+            {
+                await UserDialogs.Instance.AlertAsync($"{ex.Message}.", new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("PegCadClienteErro"));
+                PesquisarCliente();
             }
             catch (Exception ex)
             {

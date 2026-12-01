@@ -1,0 +1,73 @@
+{
+  "PESSOA": {
+    "CodPessoa": "21.30055.1",
+    "Nome": "teste itm15",
+    "CodTipoPessoa": "4",
+    "CodPessoaAFV": "21.30055.1",
+    "IndAtivo": 1,
+    "ImportadoERP": 0,
+    "CLIENTE": {
+      "ImportadoERP": 0,
+      "CodPessoaCliente": "21.30055.1",
+      "RazaoSocial": "teste itm15",
+      "NomeFantasia": "Teste 15 itm",
+      "CNPJ": "51360789000122",
+      "CodGrupoCliente": "1121",
+      "IndFatParcial": "1",
+      "Custom3": "0",
+      "CodClasseRisco": "4",
+      "Custom2": "188",
+      "CodSituacaoCliente": "51",
+      "DataEmissao": "2026-11-30 13:54:37 +0000",
+      "EmailNFE": "Teste@teste.com.br",
+      "IncricaoEstadual": "ISENTO",
+      "CodCondicaoPagamento": "188",
+      "Telefone": "51 651564654",
+      "CodPais": "1",
+      "ENDERECOS": [
+        {
+          "CodPessoaCliente": "21.30055.1",
+          "SeqEndereco": 1,
+          "UF": "RS",
+          "Cidade": "ACEGUA",
+          "Endereco": "Rua teste",
+          "Numero": "01",
+          "Complemento": "01",
+          "Bairro": "Centro",
+          "Cep": "91030140",
+          "CodMunicipio": "5145",
+          "IndPrincipal": 0,
+          "IndEntrega": 0,
+          "IndCobranca": 0
+        }
+      ]
+    },
+    "CONTATO": [
+      {
+        "CodPessoaCliente": "21.30055.1",
+        "Nome": "Teste",
+        "Cargo": "AUXILIAR DE COMPRAS",
+        "Email": "teste@teste.com.br",
+        "DataNascimento": "2026-11-30 03:00:00 +0000",
+        "SeqContato": "1",
+        "Telefone": "51654654645",
+        "IndExcluido": "0",
+        "CopiaPedido": "1",
+        "CopiaBoleto": "1",
+        "ImportadoERP": 0,
+        "AlertaPagamento": "S",
+        "AlertaVencimento": "S",
+        "RecebeMarketing": "S"
+      }
+    ],
+    "REFERENCIA": [],
+    "REPRESENTANTE": {
+      "CodMarca": "1",
+      "CodPessoaCliente": "21.30055.1",
+      "CodPessoaRepresentante": "P212",
+      "CodPessoaGerente": "R104",
+      "CodPessoaPreposto": "P212",
+      "IndBloqueioPedido": 0
+    }
+  }
+}

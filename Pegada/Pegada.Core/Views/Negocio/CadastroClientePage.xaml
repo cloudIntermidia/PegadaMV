@@ -159,7 +159,7 @@
                         <Label AbsoluteLayout.LayoutBounds="597,44,190,17" Style="{StaticResource cadValor}" Text="{Binding BindingContext.Cliente.InscricaoEstadual, Source={x:Reference this}}" />
 
                         <Label AbsoluteLayout.LayoutBounds="10,61,122,17" Style="{StaticResource cadRotulo}" Text="{translator:Translate PegCadClienteLblEmailNFE}" />
-                        <Label AbsoluteLayout.LayoutBounds="138,61,584,17" Style="{StaticResource cadValor}" Text="{Binding BindingContext.Cliente.Email, Source={x:Reference this}}" />
+                        <Label AbsoluteLayout.LayoutBounds="138,61,584,17" Style="{StaticResource cadValor}" Text="{Binding BindingContext.EmailNfeUI, Source={x:Reference this}}" />
 
                         <Label AbsoluteLayout.LayoutBounds="10,79,122,17" Style="{StaticResource cadRotulo}" Text="{translator:Translate PegCadClienteLblRepresentante}" />
                         <Label AbsoluteLayout.LayoutBounds="138,79,404,17" Style="{StaticResource cadValor}" Text="{Binding BindingContext.Cliente.Representante, Source={x:Reference this}}" />

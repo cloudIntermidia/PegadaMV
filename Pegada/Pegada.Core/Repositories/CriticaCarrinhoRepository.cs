@@ -16,6 +16,12 @@ namespace Pegada.Core.Repositories
             _sqlAsyncConnection = context.DbConnectionAsync();
         }
 
+        // Carrinho aceito pelo servidor: as críticas de uma transmissão anterior deixam de valer.
+        public Task LimparCriticas(string codCarrinho)
+        {
+            return _sqlAsyncConnection.ExecuteAsync("DELETE FROM TBT_CRITICA_CARRINHO WHERE CodCarrinho = ?", codCarrinho);
+        }
+
         public Task GravarCriticas(string codCarrinho, string codSituacaoPedido, string codPedido, IList<string> criticas)
         {
             return _sqlAsyncConnection.RunInTransactionAsync(conexao =>
