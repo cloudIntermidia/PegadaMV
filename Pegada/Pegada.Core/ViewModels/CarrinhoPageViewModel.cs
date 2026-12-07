@@ -47,8 +47,11 @@ namespace Pegada.Core.ViewModels
         public CarrinhoCommandResult PedidoSelecionado
         {
             get { return _pedidoSelecionado; }
-            set { SetProperty(ref _pedidoSelecionado, value); _itemTocado = false; LinhaItemDestacada = null; AtualizarAcoesItem(); }
+            set { SetProperty(ref _pedidoSelecionado, value); RaisePropertyChanged(nameof(MostraVerCritica)); _itemTocado = false; LinhaItemDestacada = null; AtualizarAcoesItem(); }
         }
+
+        // longPressCarrinho (CarrinhoViewController, PegadaIOS): "Ver Crítica" só existe no menu do carrinho criticado (99).
+        public bool MostraVerCritica => PedidoSelecionado?.CodSituacaoPedido == "99";
 
         // Linhas em cinza (SelectedItem das listas): acompanham o toque na linha e o último check marcado. Ficam separadas
         // de PedidoSelecionado/ItemSelecionado porque estes são preenchidos ao carregar, sem nenhuma linha ter sido escolhida.
@@ -196,6 +199,7 @@ namespace Pegada.Core.ViewModels
         public ICommand EnviarEmailCommand { get; set; }
         // Ícone sem_grade na coluna Qtd (btnSemGradeTapped, CarrinhoTableViewCell do PegadaIOS).
         public ICommand AvisoSemGradeCommand { get; set; }
+        public ICommand VerCriticaCommand { get; set; }
         public ICommand MarcarCarrinhoCommand { get; set; }
         public ICommand TrocarClienteCommand { get; set; }
         public ICommand AgruparCommand { get; set; }
@@ -259,6 +263,7 @@ namespace Pegada.Core.ViewModels
             ImprimirCommand = new Command<CarrinhoCommandResult>(Imprimir);
             EnviarEmailCommand = new Command(EnviarEmail);
             AvisoSemGradeCommand = new Command(async () => await UserDialogs.Instance.AlertAsync(T("CarrinhoMsgPossuiProdutosSemGrade"), T("GlobalTituloAtencao")));
+            VerCriticaCommand = new Command(async () => await VerCritica());
             MarcarCarrinhoCommand = new Command<CarrinhoCommandResult>(MarcarCarrinho);
             TrocarClienteCommand = new Command(TrocarClienteDoCarrinho);
             BloquearCommand = new Command(Bloquear);
@@ -985,9 +990,12 @@ namespace Pegada.Core.ViewModels
                     var codigosCarrinhos = await _carrinhoRepository.BuscarCodigosCarrinhos(new BuscarCarrinhoCommand(Session.ATENDIMENTO_ATUAL, Session.USUARIO_LOGADO, "1,99", null, null, null, Session.USUARIO_LOGADO.CodPessoa));
                     if (codigosCarrinhos?.Count > 0)
                     {
-                        foreach (var codCarrinho in codigosCarrinhos)
+                        if (_carrinhoRepository is Pegada.Core.Repositories.CarrinhoRepository repositorioQtd)
+                            await repositorioQtd.AtualizaQtdCarrinhos(codigosCarrinhos);
+                        else
                         {
-                            var atualizouCarrinho = await _carrinhoRepository.AtualizaQtdCarrinho(codCarrinho);
+                            foreach (var codCarrinho in codigosCarrinhos)
+                                await _carrinhoRepository.AtualizaQtdCarrinho(codCarrinho);
                         }
 
                         var comandoCarrinhos = new BuscarCarrinhoCommand(Session.ATENDIMENTO_ATUAL, Session.USUARIO_LOGADO, "1,99", null, null, null, Session.USUARIO_LOGADO.CodPessoa);
@@ -999,8 +1007,9 @@ namespace Pegada.Core.ViewModels
                         foreach (var item in listCarrinhos)
                         {
                             item.CarrinhoChecado = codigosMarcados.Contains(item.CodCarrinho);
-                            Pedidos.Add(item);
                         }
+                        // Coleção trocada de uma vez: com Add a lista refazia o layout a cada carrinho (25 lojas = 25 vezes).
+                        Pedidos = new ObservableCollection<CarrinhoCommandResult>(listCarrinhos);
                         PedidoSelecionado = Pedidos.FirstOrDefault();
                         ItemSelecionado = PedidoSelecionado.Itens.FirstOrDefault();
                     }
@@ -1149,31 +1158,17 @@ namespace Pegada.Core.ViewModels
                 List<HandlerResult> results = new List<HandlerResult>();
                 foreach (var item in Pedidos.Where(x => x.CarrinhoChecado))
                 {
-                    if (item.IdServidor > 0)
+                    if (item.CodSituacaoPedido == "99")
                     {
-                        var resultTransmissao = await ServiceUtility.CancelarPedido(_carrinhoRepository, _parametroSincronizacaRepository, item.CodCarrinho);
-                        if (resultTransmissao.SUCCESS.ToString().ToUpper() == "FALSE")
-                        {
-                            if (resultTransmissao.EXCEPTION.ToString() == "Carrinho não encontrado! ")
-                            {
-                                var result = await _carrinhoHandler.Handle(new CancelarCarrinhoCommand(item.CodCarrinho, Session.ATENDIMENTO_ATUAL.CodAtendimento)) as HandlerResult;
-                                results.Add(result);
-                            }
-                            else
-                            {
-                                await UserDialogs.Instance.AlertAsync(string.Format(T("CarrinhoMsgNaoFoiPossivelCancelarCarrinho"), item.CodCarrinho), AppName, "OK");
-                                return;
-                            }
-                        }
-                        else
-                        {
-                            var result = await _carrinhoHandler.Handle(new CancelarCarrinhoCommand(item.CodCarrinho, Session.ATENDIMENTO_ATUAL.CodAtendimento)) as HandlerResult;
-                            results.Add(result);
-                        }
+                        results.Add(await CancelarCarrinhoCriticado(item.CodCarrinho));
                     }
                     else
                     {
-                        var result = await _carrinhoHandler.Handle(new CancelarCarrinhoCommand(item.CodCarrinho, Session.ATENDIMENTO_ATUAL.CodAtendimento)) as HandlerResult;
+                        // cancelaCarrinho (PegadaIOS, Solicitação #21313): carrinho em digitação é cancelado só no aparelho, com 77
+                        // (fora da lista de Pedidos), sem transmitir.
+                        var result = await _carrinhoHandler.Handle(new CancelarCarrinhoCommand(item.CodCarrinho, Session.ATENDIMENTO_ATUAL.CodAtendimento, null, "77")) as HandlerResult;
+                        if (result.Sucesso)
+                            await ServiceLocator.Current.GetInstance<Pegada.Core.Repositories.CriticaCarrinhoRepository>().LimparCriticas(item.CodCarrinho);
                         results.Add(result);
                     }
                 }
@@ -1204,7 +1199,8 @@ namespace Pegada.Core.ViewModels
                     await UserDialogs.Instance.AlertAsync($"{T("CarrinhoPageVMMessageNaoFoiPossivelCancelarPedidos")}. {message}", AppName, "OK");
                 }
 
-                await UserDialogs.Instance.AlertAsync(T("CarrinhoPageVMMessageCarrinhoCancelado"), AppName, "OK");
+                if (results.Any(x => x.Sucesso))
+                    await UserDialogs.Instance.AlertAsync(T("CarrinhoPageVMMessageCarrinhoCancelado"), AppName, "OK");
                 await Load();
             }
             catch (Exception ex)
@@ -1212,6 +1208,37 @@ namespace Pegada.Core.ViewModels
                 await UserDialogs.Instance.AlertAsync($"{T("CarrinhoPageVMMessageNaoFoiPossivelCancelarPedido")} {ex.Message}", AppName, "OK");
             }
 
+        }
+
+        // cancelaCarrinho (CarrinhoViewController, PegadaIOS): carrinho criticado (99) passa para 7 e o cancelamento é sempre
+        // transmitido (PutPedido com situação 7 + CheckPedido). O conteúdo do retorno não muda o cancelamento, como no iOS.
+        // Diferença: se o servidor não responde, o carrinho volta para 99, para o cancelamento poder ser refeito.
+        private async Task<HandlerResult> CancelarCarrinhoCriticado(string codCarrinho)
+        {
+            var result = await _carrinhoHandler.Handle(new CancelarCarrinhoCommand(codCarrinho, Session.ATENDIMENTO_ATUAL?.CodAtendimento)) as HandlerResult;
+            if (!result.Sucesso)
+                return result;
+
+            try
+            {
+                UserDialogs.Instance.ShowLoading($"{T("CarrinhoPageVMMessageTransmitindoPedido")} {codCarrinho}");
+                await ServiceUtility.TransmitirPedido(_carrinhoRepository, _parametroSincronizacaRepository, codCarrinho);
+                await ServiceUtility.ValidaTransmitirPedido(_carrinhoRepository, _parametroSincronizacaRepository, codCarrinho);
+            }
+            catch (Exception ex)
+            {
+                TransmissaoLogger.LogErro($"Cancelar: falha ao transmitir o cancelamento do carrinho {codCarrinho}, voltou para 99", ex);
+                await _carrinhoRepository.AlterarSituacao(codCarrinho, "99");
+                return new HandlerResult(false) { ListaErros = new List<string> { string.Format(T("CarrinhoMsgNaoFoiPossivelCancelarCarrinho"), codCarrinho), ex.Message } };
+            }
+            finally
+            {
+                UserDialogs.Instance.HideLoading();
+            }
+
+            await ServiceLocator.Current.GetInstance<Pegada.Core.Repositories.CriticaCarrinhoRepository>().LimparCriticas(codCarrinho);
+            TransmissaoLogger.Log($"Cancelar: cancelamento do carrinho criticado {codCarrinho} transmitido.");
+            return result;
         }
 
         private async void Editar(CarrinhoCommandResult obj)
@@ -1580,9 +1607,9 @@ namespace Pegada.Core.ViewModels
                 if (lstPedidosSemErros.Count() > 0)
                 {
 
-                    // Atendimento sem carrinho em digitação deve ser fechado. Verificado uma vez só, depois de todos os 98:
-                    // antes era por pedido e, ao retransmitir carrinhos criticados (99 não conta como aberto), o 1º fechava o
-                    // atendimento, zerava a sessão e o 2º estourava NullReference — os demais ficavam criticados no app.
+                    // transmitiuTodosCarrinhos / deletaAtendimentos (PegadaIOS): só fecha o atendimento quando não sobra carrinho
+                    // em digitação (1) nem criticado (99); com criticado ele continua aberto para corrigir e retransmitir.
+                    // Verificado uma vez só, depois de todos os 98.
                     if (Session.ATENDIMENTO_ATUAL != null)
                     {
                         var carrinhoEmDigitacao = await _atendimentoRepository.BuscarCarrinhosAbertos(Session.ATENDIMENTO_ATUAL.CodAtendimento);
@@ -2577,6 +2604,29 @@ namespace Pegada.Core.ViewModels
             }
 
             return null;
+        }
+
+        // CarrinhoMenuOptionVerCritica (CarrinhoViewController, PegadaIOS): críticas gravadas do carrinho em destaque.
+        private async Task VerCritica()
+        {
+            try
+            {
+                if (PreventDoubleClick.VerifyClickInterval() <= 0 || !MostraVerCritica)
+                    return;
+
+                var criticas = await _carrinhoRepository.BuscarCriticas(PedidoSelecionado.CodCarrinho);
+                if (criticas == null || criticas.Count == 0)
+                {
+                    await UserDialogs.Instance.AlertAsync(T("PedidoPageVMMessageCriticaNaoBaixada"), AppName, "OK");
+                    return;
+                }
+
+                await PopupNavigation.Instance.PushAsync(RgPopupUtility.VerCritica(PedidoSelecionado, criticas));
+            }
+            catch (Exception ex)
+            {
+                await UserDialogs.Instance.AlertAsync(ex.Message, AppName, "OK");
+            }
         }
 
         // Carrinho criticado no retorno da transmissão: grava situação 99 + críticas (iOS updateSituacao) e guarda para o aviso.

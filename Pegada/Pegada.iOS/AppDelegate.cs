@@ -39,6 +39,15 @@ namespace Pegada.iOS
             //var r = new GridViewRenderer();
             Syncfusion.SfDataGrid.XForms.iOS.SfDataGridRenderer.Init();
             LoadApplication(new App(new iOSInitializer()));
+            NSTimer.CreateRepeatingScheduledTimer(2, t => {
+                var sb = new System.Text.StringBuilder("TMPJAN main=" + Xamarin.Forms.Application.Current.MainPage?.GetType().Name + " modais=" + Xamarin.Forms.Application.Current.MainPage?.Navigation.ModalStack.Count);
+                foreach (var w in UIApplication.SharedApplication.Windows) {
+                    sb.Append(" | W key=" + w.IsKeyWindow + " hid=" + w.Hidden + " subs=" + string.Join(",", System.Linq.Enumerable.Select(w.Subviews, x => x.Class.Name + "#" + x.Handle)));
+                    var vc = w.RootViewController;
+                    while (vc != null) { sb.Append(" vc:" + vc.Class.Name + "#" + vc.Handle + " inwin=" + (vc.ViewIfLoaded?.Window != null)); vc = vc.PresentedViewController; }
+                }
+                System.Console.WriteLine(sb.ToString());
+            });
 
             return base.FinishedLaunching(app, options);
         }

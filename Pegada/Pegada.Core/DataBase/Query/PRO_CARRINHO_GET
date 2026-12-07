@@ -77,7 +77,7 @@
     ' a ' ||
     strftime('%d/%m/%Y', FS.DataFinal) AS SemanaFaturamento
 FROM TBT_CARRINHO C 
-INNER JOIN TBT_ATENDIMENTO AT ON C.CodAtendimento = AT.CodAtendimento AND AT.IndAberto = 1
+LEFT JOIN TBT_ATENDIMENTO AT ON C.CodAtendimento = AT.CodAtendimento AND AT.IndAberto = 1
 INNER JOIN TBT_CLIENTE CLI ON CLI.CodPessoaCliente = C.CodPessoaCliente 
 LEFT JOIN TBT_MARCA MARCA ON MARCA.CodMarca = C.CodMarca
 LEFT JOIN TBT_GRUPO_CLIENTE GRUPO ON CLI.CodGrupoCliente = GRUPO.CodGrupoCliente
@@ -95,7 +95,25 @@ LEFT JOIN (
 ) AS IC ON IC.CodCarrinho = C.CodCarrinho
 WHERE ('@CodCarrinho' = '-1' OR C.CodCarrinho = '@CodCarrinho' )
 AND  ('@CodUsuario' = 0 OR C.CodUsuario = '@CodUsuario' OR C.CodPessoaRepresentante = '@CodPessoa')
-AND ('@CodAtendimento' = '-1' OR C.CodAtendimento = '@CodAtendimento' ) 
+-- carrinhosForUsuario (Carrinho.m, PegadaIOS): o carrinho criticado aparece no atendimento do cliente, mesmo que o
+-- CodAtendimento dele (o que voltou do servidor, por exemplo) seja outro ou já esteja fechado.
+AND (
+    (AT.CodAtendimento IS NOT NULL AND ('@CodAtendimento' = '-1' OR C.CodAtendimento = '@CodAtendimento'))
+    OR (
+        C.CodSituacaoPedido = '99'
+        AND '@CodAtendimento' <> '-1'
+        AND EXISTS (
+            SELECT 1
+              FROM TBT_ATENDIMENTO ATC
+              JOIN TBT_ATENDIMENTO_CLIENTE AC ON AC.CodAtendimento = ATC.CodAtendimento
+             WHERE ATC.CodAtendimento = '@CodAtendimento'
+               AND AC.CodPessoaCliente = C.CodPessoaCliente
+               AND CAST(ATC.CodUsuario AS INTEGER) = CAST(C.CodUsuario AS INTEGER)
+        )
+    )
+)
+
 AND ('@CodSituacaoPedido' = '-1' OR C.CodSituacaoPedido IN (FUNCTION_SPLIT('@CodSituacaoPedido'))) 
 AND NOT ('@CodSituacaoPedido' <> '-1' AND C.CodSituacaoPedido = '99' AND EXISTS (SELECT 1 FROM TBT_PEDIDO PED WHERE PED.CodPedido = C.CodCarrinho))
-AND ('@CodMarca' = '-1' OR C.CodMarca = '@CodMarca'  );
+AND ('@CodMarca' = '-1' OR C.CodMarca = '@CodMarca'  )
+ORDER BY C.CodCarrinho;

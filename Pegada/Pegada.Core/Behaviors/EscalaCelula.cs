@@ -65,8 +65,27 @@ namespace Pegada.Core.Behaviors
         // Célula reaproveitada / binding chegando depois do layout: reaplica a fonte com o fator atual do Grid.
         private static void OnEscalaFonteChanged(BindableObject bindable, object oldValue, object newValue)
         {
-            if (bindable is Label label && label.Parent is Layout<View> layout)
-                AplicarFonte(label, (double)layout.GetValue(FatorAtualProperty));
+            if (!(bindable is Label label))
+                return;
+            // O Label pode estar dentro de ContentView(s) (ex.: quantidade de estoque): sobe até o Grid da célula
+            for (var pai = label.Parent; pai != null; pai = pai.Parent)
+                if (pai is Layout<View> layout && GetLarguraBase(layout) > 0)
+                {
+                    AplicarFonte(label, (double)layout.GetValue(FatorAtualProperty));
+                    return;
+                }
+        }
+
+        // Labels com EscalaFonte dentro de ContentView (não são filhos diretos do Grid)
+        private static void AplicarFonteAninhada(View view, double fator)
+        {
+            if (view is ContentView cv && cv.Content != null)
+            {
+                if (cv.Content is Label l && (GetEscalaFonte(l) || l.GetValue(OriginalProperty) is TamanhoOriginal o && o.Fonte > 0))
+                    AplicarFonte(l, fator);
+                else
+                    AplicarFonteAninhada(cv.Content, fator);
+            }
         }
 
         private static void AplicarFonte(Label label, double fator)
@@ -117,6 +136,8 @@ namespace Pegada.Core.Behaviors
             {
                 if (filho is Label label && (GetEscalaFonte(label) || label.GetValue(OriginalProperty) is TamanhoOriginal o && o.Fonte > 0))
                     AplicarFonte(label, fator);
+                else
+                    AplicarFonteAninhada(filho, fator);
 
                 var modo = GetModo(filho);
                 if (modo == ModoEscala.Nenhum)

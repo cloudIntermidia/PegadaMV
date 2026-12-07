@@ -88,7 +88,8 @@ namespace Pegada.Core.Repositories
             cliente["CodSituacaoCliente"] = "51";
             Opcional(cliente, "CodCategoriaCliente", c.CodCategoriaCliente);
             Opcional(cliente, "DiasFatAntecipado", c.DiasFatAntecipado);
-            Opcional(cliente, "Email", c.Email);
+            // Cadastros antigos do app foram gravados só com EmailNFE.
+            Opcional(cliente, "Email", string.IsNullOrWhiteSpace(c.Email) ? c.EmailNFE : c.Email);
             Opcional(cliente, "DataEmissao", DataIOS(c.DataCadastro));
             Opcional(cliente, "EmailNFE", c.EmailNFE);
             Opcional(cliente, "IncricaoEstadual", c.InscricaoEstadual);

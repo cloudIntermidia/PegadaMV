@@ -74,11 +74,7 @@
             <Label AbsoluteLayout.LayoutBounds="46,61,300,21" Style="{StaticResource contatoRotulo}"
                    Text="{translator:Translate FormCadContatoLblNome}" />
             <Entry AbsoluteLayout.LayoutBounds="46,90,560,30" Style="{StaticResource contatoCampo}" MaxLength="79"
-                   Text="{Binding Nome}">
-                <Entry.Behaviors>
-                    <behavior:StringValidatorBehavior />
-                </Entry.Behaviors>
-            </Entry>
+                   Text="{Binding Nome}" />
 
             <!-- Data Nascimento: campo vazio até o OK do seletor, como no iOS -->
             <Label AbsoluteLayout.LayoutBounds="46,128,200,21" Style="{StaticResource contatoRotulo}"
@@ -110,12 +106,20 @@
             <!-- DDD / Telefone -->
             <Label AbsoluteLayout.LayoutBounds="395,128,60,21" Style="{StaticResource contatoRotulo}" Text="DDD" />
             <Entry AbsoluteLayout.LayoutBounds="395,157,59,30" Style="{StaticResource contatoCampo}"
-                   MaxLength="2" Keyboard="Numeric" Text="{Binding Ddd}" />
+                   MaxLength="2" Keyboard="Numeric" Text="{Binding Ddd}">
+                <Entry.Behaviors>
+                    <behavior:SomenteNumerosBehavior />
+                </Entry.Behaviors>
+            </Entry>
 
             <Label AbsoluteLayout.LayoutBounds="462,128,144,21" Style="{StaticResource contatoRotulo}"
                    Text="{translator:Translate FormCadContatoLblTelefone}" />
             <Entry AbsoluteLayout.LayoutBounds="462,157,144,30" Style="{StaticResource contatoCampo}"
-                   MaxLength="10" Keyboard="Numeric" Text="{Binding Telefone}" />
+                   MaxLength="10" Keyboard="Numeric" Text="{Binding Telefone}">
+                <Entry.Behaviors>
+                    <behavior:SomenteNumerosBehavior />
+                </Entry.Behaviors>
+            </Entry>
 
             <!-- E-mail -->
             <Label AbsoluteLayout.LayoutBounds="46,195,200,21" Style="{StaticResource contatoRotulo}"

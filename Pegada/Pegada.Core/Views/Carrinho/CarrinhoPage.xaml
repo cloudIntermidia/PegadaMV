@@ -24,6 +24,15 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+
+        <!-- Carrinho criticado (99): CarrinhoViewController (PegadaIOS) pinta todos os textos da linha de vermelho. -->
+        <Style x:Key="labelGridItemPedido" TargetType="Label" BasedOn="{StaticResource labelGridItem}">
+            <Style.Triggers>
+                <DataTrigger TargetType="Label" Binding="{Binding CodSituacaoPedido}" Value="99">
+                    <Setter Property="TextColor" Value="Red"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </ContentPage.Resources>
     <!-- EscalaTela: no iPad 11"/13" listas, botões e grade crescem na proporção da largura (base 9,7" = 1024),
          como na tela de Pedido; cabeçalho do app e barra de navegação ficam como estão. -->
@@ -148,22 +157,22 @@
 
 
 
-                                    <Label Style="{StaticResource labelGridItem}" Text="{Binding CodCarrinho}" Grid.Row="0" Grid.Column="1" />
-                                    <Label Style="{StaticResource labelGridItem}" Text="{Binding Preposto}"  Grid.Row="0" Grid.Column="2"/>
-                                    <Label Style="{StaticResource labelGridItem}" FontSize="10"
+                                    <Label Style="{StaticResource labelGridItemPedido}" Text="{Binding CodCarrinho}" Grid.Row="0" Grid.Column="1" />
+                                    <Label Style="{StaticResource labelGridItemPedido}" Text="{Binding Preposto}"  Grid.Row="0" Grid.Column="2"/>
+                                    <Label Style="{StaticResource labelGridItemPedido}" FontSize="10"
                                            Text="{Binding ClienteUI}"
                                            Grid.Row="0" Grid.Column="3" />
-                                    <Label Style="{StaticResource labelGridItem}" Text="{Binding CondicaoPagamento}"  Grid.Row="0" Grid.Column="4"/>
+                                    <Label Style="{StaticResource labelGridItemPedido}" Text="{Binding CondicaoPagamento}"  Grid.Row="0" Grid.Column="4"/>
                                     <!-- Tipo de pedido: até 2 linhas e a fonte encolhe (até 60%) quando o texto não cabe na largura da coluna,
                                          como no PegadaIOS. Sem isso, no iPad de 9,7" a coluna estreita quebrava em 3 linhas e cortava o texto. -->
-                                    <Label Style="{StaticResource labelGridItem}" Text="{Binding TipoPedido}" Grid.Row="0" Grid.Column="5"
+                                    <Label Style="{StaticResource labelGridItemPedido}" Text="{Binding TipoPedido}" Grid.Row="0" Grid.Column="5"
                                            MaxLines="2" LineBreakMode="TailTruncation"
                                            efeitos:FonteAjustavelEffect.EscalaMinima="0.6" />
-                                    <Label Style="{StaticResource labelGridItem}" Text="{Binding Situacao}" Grid.Row="0" Grid.Column="6" />
-                                    <Label Style="{StaticResource labelGridItem}" Text="{Binding DataEntrega, StringFormat='{0:dd/MM/yyyy}'}" Grid.Row="0" Grid.Column="7" />
+                                    <Label Style="{StaticResource labelGridItemPedido}" Text="{Binding Situacao}" Grid.Row="0" Grid.Column="6" />
+                                    <Label Style="{StaticResource labelGridItemPedido}" Text="{Binding DataEntrega, StringFormat='{0:dd/MM/yyyy}'}" Grid.Row="0" Grid.Column="7" />
                                     <!-- Carrinho com item sem grade (naoPossuiGrade, CarrinhoViewController do PegadaIOS): esconde a Qtd e
                                          mostra o ícone sem_grade; o toque explica o motivo. -->
-                                    <Label Style="{StaticResource labelGridItem}" Text="{Binding QtdTotal}" Grid.Row="0" Grid.Column="8">
+                                    <Label Style="{StaticResource labelGridItemPedido}" Text="{Binding QtdTotal}" Grid.Row="0" Grid.Column="8">
                                         <Label.Triggers>
                                             <DataTrigger TargetType="Label" Binding="{Binding PossuiItemSemGrade}" Value="True">
                                                 <Setter Property="Text" Value=""/>
@@ -177,8 +186,8 @@
                                             <TapGestureRecognizer Command="{Binding Path=BindingContext.AvisoSemGradeCommand, Source={x:Reference Name=this}}"/>
                                         </Image.GestureRecognizers>
                                     </Image>
-                                    <Label Style="{StaticResource labelGridItem}" Text="{Binding ValorTotal, Converter={StaticResource ValorParaMoeda}, ConverterParameter=SemSimbolo}" Grid.Row="0" Grid.Column="9" />
-                                    <Label Style="{StaticResource labelGridItem}" Text="{Binding ValorTotalLiquido, Converter={StaticResource ValorParaMoeda}, ConverterParameter=SemSimbolo}" Grid.Row="0" Grid.Column="10" />
+                                    <Label Style="{StaticResource labelGridItemPedido}" Text="{Binding ValorTotal, Converter={StaticResource ValorParaMoeda}, ConverterParameter=SemSimbolo}" Grid.Row="0" Grid.Column="9" />
+                                    <Label Style="{StaticResource labelGridItemPedido}" Text="{Binding ValorTotalLiquido, Converter={StaticResource ValorParaMoeda}, ConverterParameter=SemSimbolo}" Grid.Row="0" Grid.Column="10" />
 
                                 </Grid>
                             </ViewCell>
@@ -208,27 +217,35 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
+                <!-- Ver Crítica (CarrinhoMenuOptionVerCritica do PegadaIOS): só com carrinho criticado (99) em destaque -->
                 <controls:FlexButton
-                            Grid.Row="0" Grid.Column="1"
+                            Grid.Row="0" Grid.Column="0"
+                            IsVisible="{Binding MostraVerCritica}"
+                            Text="{translator:Translate PedidoTela_Global_VerCritica, PrimeiraMaiuscula=True}"
+                            ClickedCommand="{Binding VerCriticaCommand}"
+                            Style="{StaticResource flexButtonAction}"/>
+
+                <controls:FlexButton
+                            Grid.Row="0" Grid.Column="3"
                             Text="{translator:Translate CarrinhoBtnCancelar, PrimeiraMaiuscula=True}"
                             ClickedCommand="{Binding CancelarCommand}"
                             Style="{StaticResource flexButtonAction}"/>
 
                 <controls:FlexButton
-                            Grid.Row="0" Grid.Column="2"
+                            Grid.Row="0" Grid.Column="4"
                             Text="{translator:Translate CarrinhoBtnImprimir, PrimeiraMaiuscula=True}"
                             ClickedCommand="{Binding ImprimirCommand}"
                             Style="{StaticResource flexButtonAction}"/>
 
                 <!-- Enviar por E-mail (CarrinhoMenuOptionEnviarEmail do PegadaIOS): compositor de e-mail com o PDF anexo -->
                 <controls:FlexButton
-                            Grid.Row="0" Grid.Column="3"
+                            Grid.Row="0" Grid.Column="5"
                             Text="{translator:Translate PedidoTela_Global_EnviarPEmail, PrimeiraMaiuscula=True}"
                             ClickedCommand="{Binding EnviarEmailCommand}"
                             Style="{StaticResource flexButtonAction}"/>
 
                 <controls:FlexButton
-                            Grid.Row="0" Grid.Column="4"
+                            Grid.Row="0" Grid.Column="6"
                             Text="{translator:Translate CarrinhoBtnCopiar, PrimeiraMaiuscula=True}"
                             ClickedCommand="{Binding CopiarCommand}"
                             Style="{StaticResource flexButtonAction}"/>
@@ -246,13 +263,13 @@
                             Style="{StaticResource flexButtonAction}"/>-->
 
                 <controls:FlexButton
-                            Grid.Row="0" Grid.Column="5"
+                            Grid.Row="0" Grid.Column="1"
                             Text="{translator:Translate CarrinhoBtnFechamento, PrimeiraMaiuscula=True}"
                             ClickedCommand="{Binding EditarCommand}"
                             Style="{StaticResource flexButtonAction}"/>
 
                 <controls:FlexButton
-                                Grid.Row="0" Grid.Column="6"
+                                Grid.Row="0" Grid.Column="2"
                                 Text="{translator:Translate CarrinhoBtnTransmitir, PrimeiraMaiuscula=True}"
                                 ClickedCommand="{Binding TransmitirCommand}"
                                 Style="{StaticResource flexButtonAction}"/>

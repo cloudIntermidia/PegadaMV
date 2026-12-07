@@ -64,11 +64,7 @@
                     <Label AbsoluteLayout.LayoutBounds="20,61,200,21" Style="{StaticResource contatoRotulo}"
                            Text="{translator:Translate FormCadContatoLblNome}" />
                     <Entry AbsoluteLayout.LayoutBounds="20,90,560,30" Style="{StaticResource contatoCampo}" MaxLength="79"
-                           Text="{Binding BindingContext.Nome, Source={x:Reference this}}">
-                        <Entry.Behaviors>
-                            <behavior:StringValidatorBehavior />
-                        </Entry.Behaviors>
-                    </Entry>
+                           Text="{Binding BindingContext.Nome, Source={x:Reference this}}" />
 
                     <!-- Data Nascimento / Cargo / DDD / Telefone -->
                     <Label AbsoluteLayout.LayoutBounds="20,128,160,21" Style="{StaticResource contatoRotulo}"
@@ -96,13 +92,21 @@
                     <Label AbsoluteLayout.LayoutBounds="369,128,60,21" Style="{StaticResource contatoRotulo}" Text="DDD" />
                     <Entry AbsoluteLayout.LayoutBounds="369,157,59,30" Style="{StaticResource contatoCampo}"
                            MaxLength="2" Keyboard="Numeric"
-                           Text="{Binding BindingContext.Ddd, Source={x:Reference this}}" />
+                           Text="{Binding BindingContext.Ddd, Source={x:Reference this}}">
+                        <Entry.Behaviors>
+                            <behavior:SomenteNumerosBehavior />
+                        </Entry.Behaviors>
+                    </Entry>
 
                     <Label AbsoluteLayout.LayoutBounds="436,128,144,21" Style="{StaticResource contatoRotulo}"
                            Text="{translator:Translate FormCadContatoLblTelefone}" />
                     <Entry AbsoluteLayout.LayoutBounds="436,157,144,30" Style="{StaticResource contatoCampo}"
                            MaxLength="10" Keyboard="Numeric"
-                           Text="{Binding BindingContext.Telefone, Source={x:Reference this}}" />
+                           Text="{Binding BindingContext.Telefone, Source={x:Reference this}}">
+                        <Entry.Behaviors>
+                            <behavior:SomenteNumerosBehavior />
+                        </Entry.Behaviors>
+                    </Entry>
 
                     <!-- E-mail -->
                     <Label AbsoluteLayout.LayoutBounds="20,195,200,21" Style="{StaticResource contatoRotulo}"

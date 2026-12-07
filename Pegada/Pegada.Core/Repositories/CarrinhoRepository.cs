@@ -26,6 +26,21 @@ namespace Pegada.Core.Repositories
         public override Task<List<CarrinhoCommandResult>> GetCarrinhos(BuscarCarrinhoCommand command)
             => GetCarrinhos(command, true);
 
+        // Badge e pré-leitura da tela usam o PRO_CARRINHO_GET do Pegada, o mesmo da lista. O do shared não tem a regra dos
+        // carrinhos criticados (99): com ele o badge divergia e a tela podia ficar vazia.
+        public override async Task<int> ContarCarrinhos(BuscarCarrinhoCommand command)
+        {
+            return (await BuscarCodigosCarrinhos(command)).Count;
+        }
+
+        public override async Task<List<string>> BuscarCodigosCarrinhos(BuscarCarrinhoCommand command)
+        {
+            // PRO_CARRINHO_GET termina em ';' - sem tirar não dá para usar como subconsulta.
+            string sql = ManagerQuery.MakeSql("PRO_CARRINHO_GET", "Query", command).Trim().TrimEnd(';');
+            var carrinhos = await _sqlAsyncConnection.QueryAsync<CarrinhoCommandResult>($"SELECT CodCarrinho FROM (\n{sql}\n)");
+            return carrinhos.Select(c => c.CodCarrinho).ToList();
+        }
+
         // Tela do Carrinho: itens sem a foto (base64 de cada item, ~75-170 KB). A tela só mostra a do item selecionado,
         // buscada depois por PreencherFotosItens; impressão/PDF continuam usando GetCarrinhos com foto.
         public Task<List<CarrinhoCommandResult>> GetCarrinhosSemFoto(BuscarCarrinhoCommand command)
@@ -170,6 +185,33 @@ namespace Pegada.Core.Repositories
             await _sqlAsyncConnection.ExecuteAsync(update);
         }
 
+        // Mesmo CARRINHO_UPDATE_QTD do AtualizaQtdCarrinho, para todos os carrinhos numa transação só. No atendimento de
+        // rede são dezenas de carrinhos com vários UPDATEs cada, e cada comando solto era uma gravação em disco.
+        public async Task AtualizaQtdCarrinhos(List<string> codigosCarrinhos)
+        {
+            var comandos = codigosCarrinhos
+                .SelectMany(cod => ManagerQuery.MakeSql("CARRINHO_UPDATE_QTD", "Function", new { CodCarrinho = cod })
+                    .Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+                .Where(comando => !string.IsNullOrWhiteSpace(comando))
+                .ToList();
+
+            try
+            {
+                await _sqlAsyncConnection.RunInTransactionAsync(conexao =>
+                {
+                    foreach (var comando in comandos)
+                        conexao.Execute(comando);
+                });
+            }
+            catch (Exception ex)
+            {
+                // A transação foi desfeita: segue carrinho a carrinho, para um com problema não travar os outros.
+                Debug.WriteLine($"CarrinhoRepository => AtualizaQtdCarrinhos {ex.Message}");
+                foreach (var cod in codigosCarrinhos)
+                    await AtualizaQtdCarrinho(cod);
+            }
+        }
+
         public override async Task<bool> AtualizaQtdCarrinho(string codCarrinho)
         {
             int rowsAffected = 0;
@@ -234,7 +276,9 @@ namespace Pegada.Core.Repositories
                 $"SELECT {sqlCamposCarrinho} FROM TBT_CARRINHO WHERE CodCarrinho = '{codCarrinho}';"))
                 .FirstOrDefault();
 
-            carrinho.CodSituacaoPedido = "3";
+            // jsonDataForCarrinho (PegadaIOS): carrinho cancelado (7) vai com 7, é o cancelamento no servidor; senão vai com 3.
+            if (carrinho.CodSituacaoPedido != "7")
+                carrinho.CodSituacaoPedido = "3";
 
             var camposItem = (await _sqlAsyncConnection.QueryAsync<SqliteTableInfoCommandResult>(
                 "PRAGMA table_info(TBT_ITEM_CARRINHO);"))
