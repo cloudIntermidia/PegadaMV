@@ -328,6 +328,16 @@ namespace Pegada.Core.Repositories
 
         #region Transmissão de cadastros ← -transmiteCadastros (CadastroViewController / EdicaoAtendimentoViewController, PegadaIOS)
 
+        // Cliente clienteWithCodPessoaCliente: (transmitirCarrinhosChecados, PegadaIOS): situação e classe de risco do
+        // cliente do carrinho, lidas antes de transmitir (situação 50 = cadastro novo ainda não enviado).
+        public async Task<ClienteCommandResult> BuscarSituacaoClienteParaTransmissao(string codPessoaCliente)
+        {
+            var lista = await _sqlAsyncConnection.QueryAsync<ClienteCommandResult>(
+                "SELECT CodPessoaCliente, RazaoSocial, CodSituacaoCliente, CodClasseRisco FROM TBT_CLIENTE WHERE CodPessoaCliente = ?",
+                codPessoaCliente);
+            return lista.FirstOrDefault();
+        }
+
         // +clientesInDigitacao (Cliente.m): defaultSelect + WHERE c.CodSituacaoCliente = '50' — todos os clientes em
         // digitação, sem filtro de representante (a consulta PRO_CLIENTES_NOVOS_GET do shared filtrava por marca/vendedor).
         public async Task<List<ClienteCommandResult>> BuscarClientesEmDigitacao()

@@ -263,6 +263,20 @@ namespace Pegada.Core.Repositories
             return null;
         }
 
+        // +itensDescForCarrinho: (ItemCarrinho.m, PegadaIOS): descontos dos itens enviados no putEnviaDescontos.
+        public Task<List<TBT_ITEM_CARRINHO_DESC>> BuscarItensDescParaEnvio(string codCarrinho)
+        {
+            return _sqlAsyncConnection.QueryAsync<TBT_ITEM_CARRINHO_DESC>(
+                "SELECT SeqItemPedido, CodCarrinho, CodDesconto, Acumulador, PercentualDesconto " +
+                "  FROM TBT_ITEM_CARRINHO_DESC " +
+                " WHERE CodCarrinho = ? " +
+                "   AND SeqItemPedido NOT LIKE '%.%' " +
+                "   AND EXISTS (SELECT * FROM TBT_ITEM_CARRINHO IC " +
+                "                WHERE IC.CodCarrinho = TBT_ITEM_CARRINHO_DESC.CodCarrinho " +
+                "                  AND IC.CodItemCarrinho = TBT_ITEM_CARRINHO_DESC.SeqItemPedido)",
+                codCarrinho);
+        }
+
         public override async Task<WcfPedidoModelInput> BuscarCarrinhoParaTransmissao(string codCarrinho)
         {
             var camposCarrinho = (await _sqlAsyncConnection.QueryAsync<SqliteTableInfoCommandResult>(
@@ -277,8 +291,9 @@ namespace Pegada.Core.Repositories
                 .FirstOrDefault();
 
             // jsonDataForCarrinho (PegadaIOS): carrinho cancelado (7) vai com 7, é o cancelamento no servidor; senão vai com 3.
+            // Tarefa #28357 (transmitirCarrinhosChecados): cliente novo (código com ".") vai com 97, aguardando o cadastro.
             if (carrinho.CodSituacaoPedido != "7")
-                carrinho.CodSituacaoPedido = "3";
+                carrinho.CodSituacaoPedido = (carrinho.CodPessoaCliente ?? "").Contains(".") ? "97" : "3";
 
             var camposItem = (await _sqlAsyncConnection.QueryAsync<SqliteTableInfoCommandResult>(
                 "PRAGMA table_info(TBT_ITEM_CARRINHO);"))

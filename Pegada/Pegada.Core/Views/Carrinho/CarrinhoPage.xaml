@@ -219,33 +219,37 @@
 
                 <!-- Ver Crítica (CarrinhoMenuOptionVerCritica do PegadaIOS): só com carrinho criticado (99) em destaque -->
                 <controls:FlexButton
-                            Grid.Row="0" Grid.Column="0"
+                            Grid.Row="0" Grid.Column="{Binding ColunaVerCritica}"
                             IsVisible="{Binding MostraVerCritica}"
                             Text="{translator:Translate PedidoTela_Global_VerCritica, PrimeiraMaiuscula=True}"
                             ClickedCommand="{Binding VerCriticaCommand}"
                             Style="{StaticResource flexButtonAction}"/>
 
                 <controls:FlexButton
-                            Grid.Row="0" Grid.Column="3"
+                            Grid.Row="0" Grid.Column="{Binding ColunaCancelar}"
+                            IsVisible="{Binding MostraCancelar}"
                             Text="{translator:Translate CarrinhoBtnCancelar, PrimeiraMaiuscula=True}"
                             ClickedCommand="{Binding CancelarCommand}"
                             Style="{StaticResource flexButtonAction}"/>
 
                 <controls:FlexButton
-                            Grid.Row="0" Grid.Column="4"
+                            Grid.Row="0" Grid.Column="{Binding ColunaImprimir}"
+                            IsVisible="{Binding MostraImprimir}"
                             Text="{translator:Translate CarrinhoBtnImprimir, PrimeiraMaiuscula=True}"
                             ClickedCommand="{Binding ImprimirCommand}"
                             Style="{StaticResource flexButtonAction}"/>
 
                 <!-- Enviar por E-mail (CarrinhoMenuOptionEnviarEmail do PegadaIOS): compositor de e-mail com o PDF anexo -->
                 <controls:FlexButton
-                            Grid.Row="0" Grid.Column="5"
+                            Grid.Row="0" Grid.Column="{Binding ColunaEnviarEmail}"
+                            IsVisible="{Binding MostraEnviarEmail}"
                             Text="{translator:Translate PedidoTela_Global_EnviarPEmail, PrimeiraMaiuscula=True}"
                             ClickedCommand="{Binding EnviarEmailCommand}"
                             Style="{StaticResource flexButtonAction}"/>
 
                 <controls:FlexButton
-                            Grid.Row="0" Grid.Column="6"
+                            Grid.Row="0" Grid.Column="{Binding ColunaCopiar}"
+                            IsVisible="{Binding MostraCopiar}"
                             Text="{translator:Translate CarrinhoBtnCopiar, PrimeiraMaiuscula=True}"
                             ClickedCommand="{Binding CopiarCommand}"
                             Style="{StaticResource flexButtonAction}"/>
@@ -263,14 +267,16 @@
                             Style="{StaticResource flexButtonAction}"/>-->
 
                 <controls:FlexButton
-                            Grid.Row="0" Grid.Column="1"
+                            Grid.Row="0" Grid.Column="{Binding ColunaFechamento}"
+                            IsVisible="{Binding MostraFechamento}"
                             Text="{translator:Translate CarrinhoBtnFechamento, PrimeiraMaiuscula=True}"
                             ClickedCommand="{Binding EditarCommand}"
                             Style="{StaticResource flexButtonAction}"/>
 
                 <controls:FlexButton
-                                Grid.Row="0" Grid.Column="2"
-                                Text="{translator:Translate CarrinhoBtnTransmitir, PrimeiraMaiuscula=True}"
+                                Grid.Row="0" Grid.Column="{Binding ColunaTransmitir}"
+                                IsVisible="{Binding MostraTransmitir}"
+                                Text="{Binding TextoTransmitir}"
                                 ClickedCommand="{Binding TransmitirCommand}"
                                 Style="{StaticResource flexButtonAction}"/>
 
@@ -473,19 +479,20 @@
                         <controls:FlexButton
                             Text="{translator:Translate CarrinhoBtnExcluir}"
                             ClickedCommand="{Binding ExcluirItemCommand}"
-                            Style="{StaticResource flexButtonAction}" />
+                            Style="{StaticResource flexButtonAction}"
+                            IsVisible="{Binding MostraAcoesItem}" />
 
                         <controls:FlexButton
                             Text="{translator:Translate CarrinhoBtnEditar}"
                             ClickedCommand="{Binding EditarItemCommand}"
                             Style="{StaticResource flexButtonAction}"
-                            IsVisible="{Binding PedidoSelecionado.NaoEProntaEntrega}" />
+                            IsVisible="{Binding MostraEditarDesmembrarItem}" />
 
                         <controls:FlexButton
                             Text="{translator:Translate GlobalBtnDesmembrar}"
                             ClickedCommand="{Binding DesmembrarItemCommand}"
                             Style="{StaticResource flexButtonAction}"
-                            IsVisible="{Binding PedidoSelecionado.NaoEProntaEntrega}" />
+                            IsVisible="{Binding MostraEditarDesmembrarItem}" />
                     </StackLayout>
                 </StackLayout>
 

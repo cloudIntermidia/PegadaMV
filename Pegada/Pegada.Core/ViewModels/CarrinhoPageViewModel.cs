@@ -47,11 +47,9 @@ namespace Pegada.Core.ViewModels
         public CarrinhoCommandResult PedidoSelecionado
         {
             get { return _pedidoSelecionado; }
-            set { SetProperty(ref _pedidoSelecionado, value); RaisePropertyChanged(nameof(MostraVerCritica)); _itemTocado = false; LinhaItemDestacada = null; AtualizarAcoesItem(); }
+            set { SetProperty(ref _pedidoSelecionado, value); _itemTocado = false; LinhaItemDestacada = null; AtualizarAcoesItem(); }
         }
 
-        // longPressCarrinho (CarrinhoViewController, PegadaIOS): "Ver Crítica" só existe no menu do carrinho criticado (99).
-        public bool MostraVerCritica => PedidoSelecionado?.CodSituacaoPedido == "99";
 
         // Linhas em cinza (SelectedItem das listas): acompanham o toque na linha e o último check marcado. Ficam separadas
         // de PedidoSelecionado/ItemSelecionado porque estes são preenchidos ao carregar, sem nenhuma linha ter sido escolhida.
@@ -59,7 +57,86 @@ namespace Pegada.Core.ViewModels
         public CarrinhoCommandResult LinhaCarrinhoDestacada
         {
             get { return _linhaCarrinhoDestacada; }
-            set { SetProperty(ref _linhaCarrinhoDestacada, value); }
+            set { SetProperty(ref _linhaCarrinhoDestacada, value); AtualizarAcoesCarrinho(); }
+        }
+
+        // longPressCarrinho (CarrinhoViewController, PegadaIOS): o menu só abre sobre um carrinho e as opções dependem
+        // da situação e do tipo (PE não tem Copiar):
+        //   1  → Copiar, Fechamento, Transmitir, Cancelar, Imprimir, Enviar por e-mail
+        //   97 → Copiar, Atualizar (Transmitir), Imprimir, Enviar por e-mail
+        //   99 → Copiar, Ver Crítica, Fechamento, Transmitir, Cancelar, Imprimir, Enviar por e-mail
+        //   3  → Copiar, Transmitir, Imprimir, Enviar por e-mail
+        // Aqui os botões ficam ocultos até tocar/marcar um carrinho, e os visíveis são encostados à direita (sem buracos).
+        public bool MostraVerCritica { get; private set; }
+        public bool MostraFechamento { get; private set; }
+        public bool MostraTransmitir { get; private set; }
+        public bool MostraCancelar { get; private set; }
+        public bool MostraImprimir { get; private set; }
+        public bool MostraEnviarEmail { get; private set; }
+        public bool MostraCopiar { get; private set; }
+        // Nunca nulo: o FlexButton quebra a tela com Text nulo.
+        public string TextoTransmitir { get; private set; } = TextoTransmitirPadrao();
+
+        private static string TextoTransmitirPadrao() =>
+            new MobiliVendas.Core.Helpers.TranslateExtension { Text = "CarrinhoBtnTransmitir", PrimeiraMaiuscula = true }.ProvideValue(null) as string ?? "Transmitir";
+
+        public int ColunaVerCritica { get; private set; }
+        public int ColunaFechamento { get; private set; }
+        public int ColunaTransmitir { get; private set; }
+        public int ColunaCancelar { get; private set; }
+        public int ColunaImprimir { get; private set; }
+        public int ColunaEnviarEmail { get; private set; }
+        public int ColunaCopiar { get; private set; }
+
+        private const int TotalColunasAcoesCarrinho = 7;
+
+        private void AtualizarAcoesCarrinho()
+        {
+            // O Load() roda fora da thread principal e limpa LinhaCarrinhoDestacada: mexer em Grid.Column/IsVisible
+            // fora da UI thread trava a tela no iOS.
+            if (Xamarin.Forms.Device.IsInvokeRequired)
+            {
+                Xamarin.Forms.Device.BeginInvokeOnMainThread(AtualizarAcoesCarrinho);
+                return;
+            }
+
+            var carrinho = LinhaCarrinhoDestacada;
+            string situacao = carrinho?.CodSituacaoPedido;
+            bool pe = carrinho != null && !carrinho.NaoEProntaEntrega;
+
+            bool s1 = situacao == "1", s97 = situacao == "97", s99 = situacao == "99", s3 = situacao == "3";
+            bool algum = s1 || s97 || s99 || s3;
+
+            MostraCopiar = algum && !pe;
+            MostraVerCritica = s99;
+            MostraFechamento = s1 || s99;
+            MostraTransmitir = algum;
+            MostraCancelar = s1 || s99;
+            MostraImprimir = algum;
+            MostraEnviarEmail = algum;
+
+            TextoTransmitir = s97 ? "Atualizar" : TextoTransmitirPadrao();
+
+            // Ordem da tela (esquerda → direita); as colunas dos visíveis terminam na última coluna da grade.
+            var ordem = new List<(bool visivel, Action<int> coluna)>
+            {
+                (MostraVerCritica, c => ColunaVerCritica = c),
+                (MostraFechamento, c => ColunaFechamento = c),
+                (MostraTransmitir, c => ColunaTransmitir = c),
+                (MostraCancelar, c => ColunaCancelar = c),
+                (MostraImprimir, c => ColunaImprimir = c),
+                (MostraEnviarEmail, c => ColunaEnviarEmail = c),
+                (MostraCopiar, c => ColunaCopiar = c),
+            };
+            int coluna = TotalColunasAcoesCarrinho - ordem.Count(x => x.visivel);
+            foreach (var acao in ordem)
+                acao.coluna(acao.visivel ? coluna++ : 0);
+
+            foreach (var nome in new[] { nameof(MostraVerCritica), nameof(MostraFechamento), nameof(MostraTransmitir), nameof(MostraCancelar),
+                                         nameof(MostraImprimir), nameof(MostraEnviarEmail), nameof(MostraCopiar), nameof(TextoTransmitir),
+                                         nameof(ColunaVerCritica), nameof(ColunaFechamento), nameof(ColunaTransmitir), nameof(ColunaCancelar),
+                                         nameof(ColunaImprimir), nameof(ColunaEnviarEmail), nameof(ColunaCopiar) })
+                RaisePropertyChanged(nome);
         }
 
         private ItemCommandResult _linhaItemDestacada;
@@ -106,6 +183,23 @@ namespace Pegada.Core.ViewModels
             MostraAcoesItemUnico = temItem && (prontaEntrega || qtdMarcados <= 1);
             MostraEditarPrecoItem = MostraAcoesItemUnico && PedidoSelecionado.PermiteEditarPrecoItem;
             MostraEditarLoja = temItem;
+            // Excluir em qualquer item; Editar/Desmembrar fora da Pronta Entrega — só depois de tocar/marcar um item.
+            MostraAcoesItem = temItem;
+            MostraEditarDesmembrarItem = temItem && !prontaEntrega;
+        }
+
+        private bool _mostraAcoesItem;
+        public bool MostraAcoesItem
+        {
+            get { return _mostraAcoesItem; }
+            set { SetProperty(ref _mostraAcoesItem, value); }
+        }
+
+        private bool _mostraEditarDesmembrarItem;
+        public bool MostraEditarDesmembrarItem
+        {
+            get { return _mostraEditarDesmembrarItem; }
+            set { SetProperty(ref _mostraEditarDesmembrarItem, value); }
         }
 
         private ItemCommandResult _itemSelecionado;
@@ -1497,6 +1591,20 @@ namespace Pegada.Core.ViewModels
 
 
 
+                    // transmitirCarrinhosChecados (PegadaIOS): cliente novo (situação 50) tem o cadastro transmitido antes do pedido
+                    // (limpaCadastros + ajustaCadastroClientePreposto + transmitirPessoa). Sucesso → 51 + CodPessoaERP;
+                    // ITM002 ou outro erro interrompe a transmissão de todos com a mensagem do iOS (catch externo).
+                    var clienteNovo = await ((Pegada.Core.Repositories.ClienteRepository)_clienteRepository).BuscarSituacaoClienteParaTransmissao(pedido.CodPessoaCliente);
+                    bool clienteEmDigitacao = clienteNovo?.CodSituacaoCliente == "50";
+                    if (clienteEmDigitacao)
+                    {
+                        TransmissaoLogger.Log($"Transmitir: cliente novo {pedido.CodPessoaCliente} do pedido {pedido.CodCarrinho}, transmitindo o cadastro.");
+                        await Pegada.Core.Services.TransmissaoClienteService.PrepararCadastrosParaTransmissao(_clienteRepository, Session.USUARIO_LOGADO.CodPessoa, Session.USUARIO_LOGADO.CodTipoPessoa);
+                        UserDialogs.Instance.ShowLoading($"{T("CarrinhoPageVMMessageTransmitindoPedido")} {pedido.CodCarrinho}");
+                        await Pegada.Core.Services.TransmissaoClienteService.TransmitirClientes(_clienteRepository, _parametroSincronizacaRepository, new[] { clienteNovo });
+                        UserDialogs.Instance.HideLoading();
+                    }
+
                     TransmissaoLogger.Log($"Transmitir: iniciando transmissão do pedido {pedido.CodCarrinho}.");
                     UserDialogs.Instance.ShowLoading($"{T("CarrinhoPageVMMessageTransmitindoPedido")} {pedido.CodCarrinho}");
                     var resultEnvio = await ServiceUtility.TransmitirPedido(_carrinhoRepository, _parametroSincronizacaRepository, pedido.CodCarrinho);
@@ -1506,11 +1614,17 @@ namespace Pegada.Core.ViewModels
                     var resultTransmissao = await ServiceUtility.ValidaTransmitirPedido(_carrinhoRepository, _parametroSincronizacaRepository, pedido.CodCarrinho);
                     TransmissaoLogger.Log($"Transmitir: ValidaTransmitirPedido {pedido.CodCarrinho} retornou SUCCESS={resultTransmissao?.SUCCESS} CODMENSAGEM={resultTransmissao?.CODMENSAGEM} SITUACAO={resultTransmissao?.SITUACAO} CODIGO={resultTransmissao?.CODIGO} EXCEPTION={resultTransmissao?.EXCEPTION}");
 
+                    // iOS: logo após o CheckPedido, envia os descontos dos itens (putEnviaDescontos), sem tratar o retorno.
+                    await Pegada.Core.Services.EnvioDescontosCarrinhoService.EnviarAsync(_carrinhoRepository, _parametroSincronizacaRepository, pedido.CodCarrinho);
+
                     UserDialogs.Instance.HideLoading();
 
                     string sucessoRetorno = resultTransmissao?.SUCCESS?.ToString().ToUpper();
                     string codMensagemRetorno = resultTransmissao?.CODMENSAGEM?.ToString();
-                    string situacaoRetorno = resultTransmissao?.SITUACAO?.ToString();
+                    // Servidor manda SITUACAO como texto, número ou lista vazia ("[]"); normaliza antes de comparar.
+                    string situacaoRetorno = resultTransmissao?.SITUACAO?.ToString()?.Trim();
+                    if (situacaoRetorno == "[]")
+                        situacaoRetorno = null;
                     string codigoRetorno = resultTransmissao?.CODIGO?.ToString();
                     string excecaoRetorno = resultTransmissao?.EXCEPTION?.ToString();
 
@@ -1564,14 +1678,20 @@ namespace Pegada.Core.ViewModels
                         resultTransmissao.CodCarrinho = pedido.CodCarrinho;
                         lstPedidosModel.Add(resultTransmissao);
 
-                        // Grava 98 já aqui, carrinho a carrinho: se algo falhar depois, o que o servidor aceitou não fica
-                        // como digitação/criticado. Um carrinho que estava criticado (99) e agora foi aceito perde as críticas.
-                        await _carrinhoRepository.AtualizarPedidoImplantado(codigoServidor, "98", pedido.CodCarrinho);
+                        // transmitirCarrinhosChecados (PegadaIOS): grava a SITUACAO que o servidor devolveu
+                        // (updateSituacao:wsRetornoPedido.situacao), não 98 fixo. 98 = "Importado": gravar sempre 98 mandava
+                        // para Pedidos como Importado um carrinho que o servidor ainda não tinha processado (ex.: SITUACAO 3).
+                        // Só sem situação no retorno é que cai no 98. Gravado carrinho a carrinho, antes do restante.
+                        string situacaoGravar = string.IsNullOrWhiteSpace(situacaoRetorno) ? "98" : situacaoRetorno;
+                        // iOS: cliente que estava em digitação (50) com classe de risco 4 fica 97, aguardando aprovação do cadastro.
+                        if (clienteEmDigitacao && clienteNovo.CodClasseRisco == "4")
+                            situacaoGravar = "97";
+                        await _carrinhoRepository.AtualizarPedidoImplantado(codigoServidor, situacaoGravar, pedido.CodCarrinho);
                         await ServiceLocator.Current.GetInstance<Pegada.Core.Repositories.CriticaCarrinhoRepository>().LimparCriticas(pedido.CodCarrinho);
-                        TransmissaoLogger.Log($"Transmitir: pedido {pedido.CodCarrinho} gravado como 98 (pedido {codigoServidor}), críticas limpas.");
+                        TransmissaoLogger.Log($"Transmitir: pedido {pedido.CodCarrinho} gravado como {situacaoGravar} (pedido {codigoServidor}), críticas limpas.");
 
-                        // iOS: cliente novo (código com ".") aguarda o cadastro no ERP e não recebe o e-mail do pedido.
-                        if (pedido.CodPessoaCliente == null || !pedido.CodPessoaCliente.Contains("."))
+                        // iOS: pedido de cliente que estava em digitação (50) não entra no e-mail automático (carrinhosTransmitidos).
+                        if (!clienteEmDigitacao)
                         {
                             pedido.CodPedido = resultTransmissao.CODIGO.ToString();
                             pedidosTransmitidos.Add(pedido);
@@ -1631,6 +1751,14 @@ namespace Pegada.Core.ViewModels
                 }
 
                 TransmissaoLogger.Log("===== Transmitir: fim =====");
+            }
+            catch (Pegada.Core.Services.TransmissaoClienteException ex)
+            {
+                // iOS: falha no cadastro do cliente novo interrompe a transmissão, mostra o motivo e recarrega os carrinhos.
+                TransmissaoLogger.Log($"Transmitir: interrompido no cadastro do cliente novo: {ex.Message}");
+                UserDialogs.Instance.HideLoading();
+                await UserDialogs.Instance.AlertAsync(ex.Message, T("CarrinhoTituloTransmissao"), "OK");
+                await Load();
             }
             catch (Exception ex)
             {
