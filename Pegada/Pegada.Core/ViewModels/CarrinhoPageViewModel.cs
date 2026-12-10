@@ -100,7 +100,11 @@ namespace Pegada.Core.ViewModels
                 return;
             }
 
-            var carrinho = LinhaCarrinhoDestacada;
+            // Prioridade: carrinho marcado no check > linha tocada > único carrinho da tela.
+            var marcados = Pedidos?.Where(x => x.CarrinhoChecado).ToList();
+            var carrinho = (marcados != null && marcados.Count > 0)
+                ? (marcados.Contains(LinhaCarrinhoDestacada) ? LinhaCarrinhoDestacada : marcados[0])
+                : LinhaCarrinhoDestacada ?? (Pedidos?.Count == 1 ? Pedidos[0] : null);
             string situacao = carrinho?.CodSituacaoPedido;
             bool pe = carrinho != null && !carrinho.NaoEProntaEntrega;
 
@@ -120,13 +124,13 @@ namespace Pegada.Core.ViewModels
             // Ordem da tela (esquerda → direita); as colunas dos visíveis terminam na última coluna da grade.
             var ordem = new List<(bool visivel, Action<int> coluna)>
             {
+                (MostraCopiar, c => ColunaCopiar = c),
                 (MostraVerCritica, c => ColunaVerCritica = c),
                 (MostraFechamento, c => ColunaFechamento = c),
                 (MostraTransmitir, c => ColunaTransmitir = c),
                 (MostraCancelar, c => ColunaCancelar = c),
                 (MostraImprimir, c => ColunaImprimir = c),
                 (MostraEnviarEmail, c => ColunaEnviarEmail = c),
-                (MostraCopiar, c => ColunaCopiar = c),
             };
             int coluna = TotalColunasAcoesCarrinho - ordem.Count(x => x.visivel);
             foreach (var acao in ordem)
@@ -423,6 +427,7 @@ namespace Pegada.Core.ViewModels
                 foreach (var pedido in Pedidos)
                     pedido.CarrinhoChecado = TodosCarrinhosChecados;
             }
+            AtualizarAcoesCarrinho();
         }
 
         private void MarcarItens()
@@ -439,7 +444,7 @@ namespace Pegada.Core.ViewModels
         private void MarcarCarrinho(CarrinhoCommandResult obj)
         {
             obj.CarrinhoChecado = !obj.CarrinhoChecado;
-            if (!obj.CarrinhoChecado) return;
+            if (!obj.CarrinhoChecado) { AtualizarAcoesCarrinho(); return; }
 
             // Marcar equivale a selecionar a linha: fica cinza e os itens abaixo passam a ser os dela.
             LinhaCarrinhoDestacada = obj;
@@ -1106,6 +1111,11 @@ namespace Pegada.Core.ViewModels
                         Pedidos = new ObservableCollection<CarrinhoCommandResult>(listCarrinhos);
                         PedidoSelecionado = Pedidos.FirstOrDefault();
                         ItemSelecionado = PedidoSelecionado.Itens.FirstOrDefault();
+                        // Só um carrinho: já fica destacado e com os botões, sem precisar tocar a linha.
+                        if (Pedidos.Count == 1)
+                            LinhaCarrinhoDestacada = Pedidos[0];
+                        else
+                            AtualizarAcoesCarrinho();
                     }
                 }
             }
@@ -1212,7 +1222,8 @@ namespace Pegada.Core.ViewModels
             {
                 if (!Pedidos.Any(x => x.CarrinhoChecado))
                 {
-                    await UserDialogs.Instance.AlertAsync(T("CarrinhoPageVMMessageSelecionarUmPedidoImprimir"), AppName, "OK");
+                    // iOS CarrinhoTBCell_carrinho_NChecado, título Atenção
+                    await UserDialogs.Instance.AlertAsync(T("CarrinhoMsgCarrinhoNaoChecado"), T("GlobalTituloAtencao"), "OK");
                     return;
                 }
                 var marcados = Pedidos.Where(x => x.CarrinhoChecado).ToList();
@@ -1243,7 +1254,8 @@ namespace Pegada.Core.ViewModels
                     return;
                 }
 
-                var confirm = await UserDialogs.Instance.ConfirmAsync(T("CarrinhoMsgConfirmaCancelar"), T("GlobalTituloAtencao"), T("PegCadClienteBtnSim"), T("PegCadClienteBtnNao"));
+                // Sim à esquerda e Não à direita (o ConfirmAsync põe o botão OK à direita): OK = Não, resposta invertida.
+                var confirm = !await UserDialogs.Instance.ConfirmAsync(T("CarrinhoMsgConfirmaCancelar"), T("GlobalTituloAtencao"), T("PegCadClienteBtnNao"), T("PegCadClienteBtnSim"));
                 if (!confirm)
                 {
                     return;
@@ -1726,6 +1738,7 @@ namespace Pegada.Core.ViewModels
 
                 if (lstPedidosSemErros.Count() > 0)
                 {
+                    bool atendimentoFechado = false;
 
                     // transmitiuTodosCarrinhos / deletaAtendimentos (PegadaIOS): só fecha o atendimento quando não sobra carrinho
                     // em digitação (1) nem criticado (99); com criticado ele continua aberto para corrigir e retransmitir.
@@ -1737,6 +1750,7 @@ namespace Pegada.Core.ViewModels
                         {
                             await _atendimentoRepository.FecharAtendimento(Session.ATENDIMENTO_ATUAL.CodAtendimento);
                             Session.ATENDIMENTO_ATUAL = null;
+                            atendimentoFechado = true;
                         }
                         Session.QtdCar = carrinhoEmDigitacao?.Count ?? 0;
                     }
@@ -1744,6 +1758,11 @@ namespace Pegada.Core.ViewModels
                     string message = T("CarrinhoMsgPedidosEnviadosSucesso") + "\n\n" + string.Join("\n", lstPedidosSemErros.Distinct());
                     await Pegada.Core.Views.Shared.MensagemRolavelPopup.ExibirAsync(message, AppName);
                     await Load();
+
+                    // Atendimento fechado: avisa os cabeçalhos para limpar a descrição (senão parece que segue aberto).
+                    // Enviado depois do Load para o Carrinho (que também ouve a mensagem) não recarregar em paralelo.
+                    if (atendimentoFechado)
+                        MessagingCenter.Send<object>(this, "AtendimentoFoiAlterado");
 
                     // enviaPedidosPorEmail (iOS): ao confirmar a mensagem de sucesso, oferece o envio do PDF por e-mail ao cliente.
                     if (pedidosTransmitidos.Count > 0)

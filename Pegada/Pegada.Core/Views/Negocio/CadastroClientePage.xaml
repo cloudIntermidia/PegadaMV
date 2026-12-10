@@ -378,6 +378,8 @@
             <Grid x:Name="TabelaContatos" Grid.Row="1" Margin="35,0,39,0" BackgroundColor="White" VerticalOptions="Start" HeightRequest="85">
                 <!-- Contatos Cliente -->
                 <syncfusion:SfListView x:Name="ListViewContatos"
+                                       SelectionMode="Single"
+                                       SelectionBackgroundColor="#D9D9D9"
                                        IsVisible="True"
                                        BackgroundColor="White"
                                        ItemSize="20"
@@ -386,7 +388,7 @@
                                        ItemsSource="{Binding BindingContext.Contatos, Source={x:Reference this}}">
                     <syncfusion:SfListView.ItemTemplate>
                         <DataTemplate>
-                            <AbsoluteLayout HeightRequest="20" BackgroundColor="White">
+                            <AbsoluteLayout HeightRequest="20" BackgroundColor="Transparent">
                                 <Label AbsoluteLayout.LayoutBounds="0,0,220,20" Style="{StaticResource cadCelula}" Text="{Binding Nome}" />
                                 <Label AbsoluteLayout.LayoutBounds="221,0,240,20" Style="{StaticResource cadCelula}" Text="{Binding Email}" />
                                 <Label AbsoluteLayout.LayoutBounds="462,0,98,20" Style="{StaticResource cadCelulaCentro}" Text="{Binding TelefoneCadastroUI}" />
@@ -400,6 +402,8 @@
 
                 <!-- Contatos Grupo -->
                 <syncfusion:SfListView x:Name="ListViewContatosGrupo"
+                                       SelectionMode="Single"
+                                       SelectionBackgroundColor="#D9D9D9"
                                        IsVisible="False"
                                        BackgroundColor="White"
                                        ItemSize="20"
@@ -408,7 +412,7 @@
                                        ItemsSource="{Binding BindingContext.ContatosGrupo, Source={x:Reference this}}">
                     <syncfusion:SfListView.ItemTemplate>
                         <DataTemplate>
-                            <AbsoluteLayout HeightRequest="20" BackgroundColor="White">
+                            <AbsoluteLayout HeightRequest="20" BackgroundColor="Transparent">
                                 <Label AbsoluteLayout.LayoutBounds="0,0,220,20" Style="{StaticResource cadCelula}" Text="{Binding Nome}" />
                                 <Label AbsoluteLayout.LayoutBounds="221,0,240,20" Style="{StaticResource cadCelula}" Text="{Binding Email}" />
                                 <Label AbsoluteLayout.LayoutBounds="462,0,98,20" Style="{StaticResource cadCelulaCentro}" Text="{Binding TelefoneCadastroUI}" />
@@ -422,13 +426,15 @@
 
                 <!-- Referências. TODO: Cliente.Referencias ainda não existe no model -->
                 <syncfusion:SfListView x:Name="ListViewReferencias"
+                                       SelectionMode="Single"
+                                       SelectionBackgroundColor="#D9D9D9"
                                        IsVisible="False"
                                        BackgroundColor="White"
                                        ItemSize="20"
                                        ItemSpacing="0">
                     <syncfusion:SfListView.ItemTemplate>
                         <DataTemplate>
-                            <AbsoluteLayout HeightRequest="20" BackgroundColor="White">
+                            <AbsoluteLayout HeightRequest="20" BackgroundColor="Transparent">
                                 <Label AbsoluteLayout.LayoutBounds="0,0,292,20" Style="{StaticResource cadCelula}" Text="{Binding Nome}" />
                                 <Label AbsoluteLayout.LayoutBounds="293,0,285,20" Style="{StaticResource cadCelula}" Text="{Binding Contato}" />
                                 <Label AbsoluteLayout.LayoutBounds="579,0,99,20" Style="{StaticResource cadCelulaCentro}" Text="{Binding Telefone}" />

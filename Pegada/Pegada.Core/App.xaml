@@ -559,7 +559,7 @@
                         <!-- precoPVL (164,12,80,16) -->
                         <Label Margin="0,12,11,0" HorizontalOptions="End" VerticalOptions="Start" HeightRequest="16" VerticalTextAlignment="Center" HorizontalTextAlignment="End"
                                behaviors:EscalaCelula.EscalaFonte="True"
-                               IsVisible="{Binding IsMostraPreco}" Text="{Binding PrecoPVL, Converter={StaticResource ValorPVLParaMoeda}}"
+                               IsVisible="{Binding IsMostraPreco}" Text="{Binding ., Converter={StaticResource ValorPVLParaMoeda}}"
                                FontSize="11" FontFamily="{StaticResource RobotoNormalFont}" />
 
                         <!-- iconEstoqueAvulso (190,33,25,25) -->
