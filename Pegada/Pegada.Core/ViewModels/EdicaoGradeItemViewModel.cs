@@ -1,4 +1,4 @@
-using Acr.UserDialogs;
+﻿using Acr.UserDialogs;
 using MobiliVendas.Core.Domain.Commands.Results;
 using MobiliVendas.Core.Utils;
 using MobiliVendas.Core.ViewModels;
@@ -96,14 +96,14 @@ namespace Pegada.Core.ViewModels
                     foreach (var item in incompativeis)
                         item.ItemChecado = false;
 
-                    await UserDialogs.Instance.AlertAsync("Não é possível edição de multiplas grandes. Os itens com grades diferentes serão desselecionados.", "Atenção");
+                    await UserDialogs.Instance.AlertAsync(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("EdicaoGradeMsgMultiplasGrades"), new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("GlobalAtencaoIOS"));
                     return false;
                 }
             }
 
             if (derivacoesPrimeiro.Count == 0)
             {
-                await UserDialogs.Instance.AlertAsync("Não foi encontrada a grade do item.", "Atenção");
+                await UserDialogs.Instance.AlertAsync(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("EdicaoGradeMsgGradeNaoEncontrada"), new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("GlobalAtencaoIOS"));
                 return false;
             }
 
@@ -255,7 +255,7 @@ namespace Pegada.Core.ViewModels
             }
             catch (Exception ex)
             {
-                await UserDialogs.Instance.AlertAsync($"{ex.Message}", "Erro");
+                await UserDialogs.Instance.AlertAsync($"{ex.Message}", new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("GlobalErroIOS"));
             }
         }
 
@@ -267,7 +267,7 @@ namespace Pegada.Core.ViewModels
                 int qtdGrade = Linhas.Sum(l => l.Qtd);
                 if (qtdGrade == 0)
                 {
-                    await UserDialogs.Instance.AlertAsync("Informe a quantidade de ao menos uma numeração da grade.", "Atenção");
+                    await UserDialogs.Instance.AlertAsync(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("EdicaoGradeMsgInformeQtd"), new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("GlobalAtencaoIOS"));
                     return;
                 }
 
@@ -295,13 +295,13 @@ namespace Pegada.Core.ViewModels
                 foreach (var codCarrinho in _itens.Select(i => i.CodCarrinho).Distinct())
                     await _repositorio.AtualizarTotaisCarrinho(codCarrinho);
 
-                await UserDialogs.Instance.AlertAsync("A grade foi alterada com sucesso.", "Edição");
+                await UserDialogs.Instance.AlertAsync(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("EdicaoGradeMsgSucesso"), new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("GlobalEdicaoIOS"));
                 await PopupNavigation.Instance.PopAsync();
                 MessagingCenter.Send<object>(this, "LoadCarrinho");
             }
             catch (Exception ex)
             {
-                await UserDialogs.Instance.AlertAsync($"Problema na edição de item no carrinho\nErro: {ex.Message}", "Atenção");
+                await UserDialogs.Instance.AlertAsync($"{new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("EdicaoGradeMsgProblema")}\n{new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("GlobalErroIOS")}: {ex.Message}", new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("GlobalAtencaoIOS"));
             }
         }
     }

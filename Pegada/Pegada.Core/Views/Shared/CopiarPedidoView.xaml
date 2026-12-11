@@ -57,7 +57,7 @@
 
                         <Button Grid.Row="0" Grid.Column="0"
                             FontFamily="{StaticResource RobotoNormalFont}"
-                            Text="Cancelar"
+                            Text="{translator:Translate GlobalCancelarIOS}"
                             BackgroundColor="Transparent"
                             TextColor="{StaticResource corButtonBackPopover}"
                             HorizontalOptions="Start"
@@ -75,7 +75,7 @@
 
                         <Button Grid.Row="0" Grid.Column="2"
                             FontFamily="{StaticResource RobotoNormalFont}"
-                            Text="Salvar"
+                            Text="{translator:Translate GlobalSalvarIOS}"
                             BackgroundColor="Transparent"
                             TextColor="{StaticResource corButtonBackPopover}"
                             HorizontalOptions="End"

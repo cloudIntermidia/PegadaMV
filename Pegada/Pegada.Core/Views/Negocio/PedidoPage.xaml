@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:prism="clr-namespace:Prism.Mvvm;assembly=Prism.Forms"
@@ -184,7 +184,7 @@
                                  WidthRequest="113" HeightRequest="33"
                                  Margin="0,0,0,2"
                                  FontSize="11" FontAttributes="None" MaxLines="2"
-                                 Text="Buscar Criticados"
+                                 Text="{translator:Translate PedidoBtnBuscarCriticados}"
                                  ClickedCommand="{Binding BindingContext.BuscarCriticadosCommand, Source={x:Reference this}}" />
 
                 <!-- + Filtros (abre o painel lateral) -->
@@ -384,7 +384,7 @@
                                      IsVisible="{Binding BindingContext.AcaoImprimirVisivel, Source={x:Reference this}}"
                                      ClickedCommand="{Binding BindingContext.EnviarEmailCommand, Source={x:Reference this}}" />
                     <flex:FlexButton FlowDirection="LeftToRight" Style="{StaticResource flexButtonAction}" WidthRequest="170" HeightRequest="38" FontSize="11"
-                                     Text="Enviar como Excel por E-mail"
+                                     Text="{translator:Translate PedidoBtnEnviarExcelEmail}"
                                      IsVisible="{Binding BindingContext.AcaoExcelEmailVisivel, Source={x:Reference this}}"
                                      ClickedCommand="{Binding BindingContext.EnviarExcelCommand, Source={x:Reference this}}" />
                 </StackLayout>
@@ -495,10 +495,10 @@
                     <Label Grid.Column="7" Style="{StaticResource pedCabecalho}" Text="{translator:Translate PedidoTela_IPedidoTVC_Cxs}" />
                     <Label Grid.Column="8" Style="{StaticResource pedCabecalho}" Text="{translator:Translate PedidoTela_IPedidoTVC_TotalCxs}" />
                     <Label Grid.Column="9" Style="{StaticResource pedCabecalho}" Text="{translator:Translate PedidoTela_IPedidoTVC_Comissao}" />
-                    <Label Grid.Column="10" Style="{StaticResource pedCabecalho}" FontSize="12" Text="Markup Cliente" />
-                    <Label Grid.Column="11" Style="{StaticResource pedCabecalho}" FontSize="12" Text="Markup Aplicado" />
+                    <Label Grid.Column="10" Style="{StaticResource pedCabecalho}" FontSize="12" Text="{translator:Translate PedidoColMarkupCliente}" />
+                    <Label Grid.Column="11" Style="{StaticResource pedCabecalho}" FontSize="12" Text="{translator:Translate PedidoColMarkupAplicado}" />
                     <Label Grid.Column="12" Style="{StaticResource pedCabecalho}" FontSize="12" Text="{translator:Translate PedidoTela_IPedidoTVC_Preco}" />
-                    <Label Grid.Column="13" Style="{StaticResource pedCabecalho}" Text="Desc.Total" />
+                    <Label Grid.Column="13" Style="{StaticResource pedCabecalho}" Text="{translator:Translate PedidoColDescTotal}" />
                     <Label Grid.Column="14" Style="{StaticResource pedCabecalho}" FontSize="12" Text="{translator:Translate PedidoTela_IPedidoTVC_PrecoLiquido}" />
                     <Label Grid.Column="15" Style="{StaticResource pedCabecalho}" FontSize="12" Text="{translator:Translate PedidoTela_IPedidoTVC_ValorTotal}" />
                     <Label Grid.Column="16" Style="{StaticResource pedCabecalho}" FontSize="12" Margin="0" Text="{translator:Translate PedidoTela_IPedidoTVC_ValorTotalLiq}" />

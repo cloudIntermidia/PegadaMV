@@ -47,7 +47,7 @@ namespace Pegada.Core.Repositories
                 codPessoaCliente)).FirstOrDefault();
 
             if (p == null || c == null)
-                throw new Exception($"Cliente {codPessoaCliente} não encontrado para transmissão.");
+                throw new Exception(string.Format(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("ClienteMsgNaoEncontradoTransmissao"), codPessoaCliente));
 
             // Endereco +enderecoWithClienteUpload: (consulta literal do iOS). O iOS lê só a PRIMEIRA linha
             // ("if (sqlite3_step == SQLITE_ROW)") e não lê IndPrincipal/IndEntrega/IndCobranca, que vão sempre 0.

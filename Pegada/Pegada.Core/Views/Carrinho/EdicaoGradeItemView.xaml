@@ -1,6 +1,7 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://xamarin.com/schemas/2014/forms"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:translator="clr-namespace:MobiliVendas.Core.Helpers;assembly=MobiliVendas.Core"
              x:Class="Pegada.Core.Views.Carrinho.EdicaoGradeItemView"
              x:Name="this">
 
@@ -52,15 +53,15 @@
 
                     <!-- Barra de navegação -->
                     <BoxView AbsoluteLayout.LayoutBounds="0,0,830,44" BackgroundColor="#E1E3E6" />
-                    <Label AbsoluteLayout.LayoutBounds="10,7,156,30" Text="Cancelar" FontSize="17" TextColor="#007AFF"
+                    <Label AbsoluteLayout.LayoutBounds="10,7,156,30" Text="{translator:Translate GlobalCancelarIOS}" FontSize="17" TextColor="#007AFF"
                            VerticalTextAlignment="Center">
                         <Label.GestureRecognizers>
                             <TapGestureRecognizer Command="{Binding BindingContext.CancelarCommand, Source={x:Reference this}}" />
                         </Label.GestureRecognizers>
                     </Label>
-                    <Label AbsoluteLayout.LayoutBounds="200,7,430,30" Text="Alteração de Grade" FontSize="17" TextColor="Black"
+                    <Label AbsoluteLayout.LayoutBounds="200,7,430,30" Text="{translator:Translate EdicaoGradeTitulo}" FontSize="17" TextColor="Black"
                            FontAttributes="Bold" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
-                    <Label AbsoluteLayout.LayoutBounds="664,7,156,30" Text="Salvar" FontSize="17" TextColor="#007AFF"
+                    <Label AbsoluteLayout.LayoutBounds="664,7,156,30" Text="{translator:Translate GlobalSalvarIOS}" FontSize="17" TextColor="#007AFF"
                            HorizontalTextAlignment="End" VerticalTextAlignment="Center" FontAttributes="Bold">
                         <Label.GestureRecognizers>
                             <TapGestureRecognizer Command="{Binding BindingContext.SalvarCommand, Source={x:Reference this}}" />
@@ -77,8 +78,8 @@
                            Text="{Binding BindingContext.Tamanhos, Source={x:Reference this}}" />
 
                     <!-- Cxs / Total -->
-                    <Label AbsoluteLayout.LayoutBounds="20,183,70,30" Text="Cxs" Style="{StaticResource gradeCabecalho}" />
-                    <Label AbsoluteLayout.LayoutBounds="91,183,70,30" Text="Total" Style="{StaticResource gradeCabecalho}" />
+                    <Label AbsoluteLayout.LayoutBounds="20,183,70,30" Text="{translator:Translate EdicaoGradeCxs}" Style="{StaticResource gradeCabecalho}" />
+                    <Label AbsoluteLayout.LayoutBounds="91,183,70,30" Text="{translator:Translate EdicaoGradeTotal}" Style="{StaticResource gradeCabecalho}" />
                     <Label AbsoluteLayout.LayoutBounds="20,214,70,30" Style="{StaticResource gradeValor}"
                            Text="{Binding BindingContext.QtdCaixas, Source={x:Reference this}}" />
                     <Label AbsoluteLayout.LayoutBounds="91,214,70,30" Style="{StaticResource gradeValor}"

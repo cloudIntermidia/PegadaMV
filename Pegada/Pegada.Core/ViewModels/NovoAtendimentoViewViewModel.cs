@@ -417,7 +417,7 @@ namespace Pegada.Core.ViewModels
         {
             try
             {
-                UserDialogs.Instance.ShowLoading("Carregando grupos de clientes");
+                UserDialogs.Instance.ShowLoading(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("NovoAtendMsgCarregandoGrupos"));
 
                 var lista = await _clienteRepository.BuscarGruposClienteAtendimento(Session.USUARIO_LOGADO, false).ConfigureAwait(false)
                             ?? new List<GrupoClienteCommandResult>();
@@ -497,7 +497,7 @@ namespace Pegada.Core.ViewModels
             try
             {
                 Clientes.Clear();
-                UserDialogs.Instance.ShowLoading(!string.IsNullOrEmpty(ConfiguracaoVisual.LabelCliente) ? "Carregando dados de Loja" : "Carregando dados de clientes");
+                UserDialogs.Instance.ShowLoading(!string.IsNullOrEmpty(ConfiguracaoVisual.LabelCliente) ? new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("NovoAtendMsgCarregandoLojas") : new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("NovoAtendMsgCarregandoClientes"));
 
                 //CASO ESTEJA EM FEIRA PODERA SER DISTRIBUIDO A COMISSAO AO REP LOGADO E AO REP DO CLIENTE
                 var chaveLiberaClienteFeira = await _parametroRepository.BuscarValorParametro(ParametrosSistema.LIBERACLIENTEFEIRA);
@@ -595,7 +595,7 @@ namespace Pegada.Core.ViewModels
                 await PopupNavigation.Instance.PushAsync(RgPopupUtility.GerarPopupGenerico(new ObservableCollection<GenericComboResult>(ListaCidade), SetCidadeSelecionado, new Rectangle(0.5, 0.5, 0.25, 0.5), false, false, false));
             }
             else {
-                await UserDialogs.Instance.AlertAsync("Selecione uma UF para buscar por Cidade!");
+                await UserDialogs.Instance.AlertAsync(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("NovoAtendMsgSelecioneUF"));
                 return;
             }
         }
@@ -850,7 +850,7 @@ namespace Pegada.Core.ViewModels
 
             try
             {
-                var confirm = await UserDialogs.Instance.ConfirmAsync("Esta ação irá transmitir todos os cadastros de clientes novos, deseja prosseguir?", "Transmitir", "Sim", "Não");
+                var confirm = await UserDialogs.Instance.ConfirmAsync(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("NovoAtendMsgConfirmaTransmitir"), new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("PegCadClienteBtnConfirmTransmitirTitulo"), new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("PegCadClienteBtnSim"), new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("PegCadClienteBtnNao"));
                 if (!confirm)
                     return;
 
@@ -862,7 +862,7 @@ namespace Pegada.Core.ViewModels
                     // -transmiteCadastros (EdicaoAtendimentoViewController, PegadaIOS): transmite todos em situação 50 com o
                     // JSON do iOS; retorno sem sucesso para e mostra o erro do servidor.
                     string msg;
-                    UserDialogs.Instance.ShowLoading("Transmitindo o cadastros...");
+                    UserDialogs.Instance.ShowLoading(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("GlobalMsgTransmitindoCadastros"));
                     try
                     {
                         msg = await Pegada.Core.Services.TransmissaoClienteService.TransmitirClientes(_clienteRepository, _parametroSincronizacaRepository, listClientes);
@@ -950,7 +950,7 @@ namespace Pegada.Core.ViewModels
 
                     if (codigosClientes.Count == 0)
                     {
-                        await UserDialogs.Instance.AlertAsync("Selecione pelo menos um grupo para atualizar a situação comercial.", "Atualização de situação comercial");
+                        await UserDialogs.Instance.AlertAsync(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("NovoAtendMsgSelecioneGrupoSit"), new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("NovoAtendTituloSituacaoComercial"));
                         return;
                     }
                 }
@@ -959,13 +959,13 @@ namespace Pegada.Core.ViewModels
                     var selecionados = Clientes.Where(c => c.UiChecked).ToList();
                     if (selecionados.Count == 0)
                     {
-                        await UserDialogs.Instance.AlertAsync("Selecione pelo menos um cliente para atualizar a situação comercial.", "Atualização de situação comercial");
+                        await UserDialogs.Instance.AlertAsync(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("NovoAtendMsgSelecioneClienteSit"), new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("NovoAtendTituloSituacaoComercial"));
                         return;
                     }
                     codigosClientes = selecionados.Select(c => c.CodPessoaCliente).ToList();
                 }
 
-                UserDialogs.Instance.ShowLoading("Atualizando situação comercial...");
+                UserDialogs.Instance.ShowLoading(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("NovoAtendMsgAtualizandoSit"));
 
                 var resultado = await ServiceUtility.AtualizarSituacaoComercialClientes(_parametroSincronizacaRepository, codigosClientes);
 
@@ -988,7 +988,7 @@ namespace Pegada.Core.ViewModels
                             Valor("CODCLASSERISCO"), Valor("USACLASSERISCO"), Valor("ULTIMAATUALIZACAO"));
                     }
 
-                    await UserDialogs.Instance.AlertAsync("Atualização realizada com sucesso.", "Atualização de situação comercial");
+                    await UserDialogs.Instance.AlertAsync(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("NovoAtendMsgAtualizacaoSucesso"), new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("NovoAtendTituloSituacaoComercial"));
 
                     ModoAtualizacaoCadastro = false;
                     RaisePropertyChanged(nameof(TextoBotaoAtualizarCadastro));
@@ -1003,7 +1003,7 @@ namespace Pegada.Core.ViewModels
                 }
                 else
                 {
-                    await UserDialogs.Instance.AlertAsync("Ocorreu um erro ao realizar a atualização.", "Atualização de situação comercial");
+                    await UserDialogs.Instance.AlertAsync(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("NovoAtendMsgAtualizacaoErro"), new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("NovoAtendTituloSituacaoComercial"));
                 }
             }
             catch (Exception ex)
@@ -1025,13 +1025,13 @@ namespace Pegada.Core.ViewModels
 
                 if (ClienteSelecionado == null || ClienteSelecionado.CodPessoaCliente == null)
                 {
-                    await UserDialogs.Instance.AlertAsync("Selecione um cliente para abrir o atendimento.");
+                    await UserDialogs.Instance.AlertAsync(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("NovoAtendMsgSelecioneCliente"));
                     return;
                 }
 
                 if (CarrinhoFechamento.CodTabelaPreco == null)
                 {
-                    await UserDialogs.Instance.AlertAsync("Selecione uma Tabela de Preço para abrir o atendimento.");
+                    await UserDialogs.Instance.AlertAsync(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("NovoAtendMsgSelecioneTabela"));
                     return;
                 }
 
@@ -1041,7 +1041,7 @@ namespace Pegada.Core.ViewModels
 
                 if (!podeFazerPedido)
                 {
-                    await UserDialogs.Instance.AlertAsync("O Cliente selecionado está bloqueado para digitar pedido!");
+                    await UserDialogs.Instance.AlertAsync(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("NovoAtendMsgClienteBloqueado"));
                     return;
                 }
 
@@ -1095,7 +1095,7 @@ namespace Pegada.Core.ViewModels
         {
             if (CarrinhoFechamento.CodTabelaPreco == null)
             {
-                await UserDialogs.Instance.AlertAsync("Selecione uma Tabela de Preço para abrir o atendimento.");
+                await UserDialogs.Instance.AlertAsync(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("NovoAtendMsgSelecioneTabela"));
                 return;
             }
 
@@ -1108,7 +1108,7 @@ namespace Pegada.Core.ViewModels
             var clientesLiberados = ClientesGrupoSelecionado.Where(c => c.ClienteLiberadoParaVenda).ToList();
             if (clientesLiberados.Count == 0)
             {
-                await UserDialogs.Instance.AlertAsync("O Cliente selecionado está bloqueado para digitar pedido!");
+                await UserDialogs.Instance.AlertAsync(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("NovoAtendMsgClienteBloqueado"));
                 return;
             }
 

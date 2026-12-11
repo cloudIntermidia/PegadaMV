@@ -256,13 +256,13 @@
 
                 <!--<controls:FlexButton
                             Grid.Row="0" Grid.Column="3"
-                            Text="BLOQUEAR/DESBLOQUEAR"
+                            Text="{translator:Translate CarrinhoBtnBloquearDesbloquear}"
                             ClickedCommand="{Binding BloquearCommand}"
                             Style="{StaticResource flexButtonAction}"/>-->
 
                 <!--<controls:FlexButton
                             Grid.Row="0" Grid.Column="4"
-                            Text="AGRUPAR"
+                            Text="{translator:Translate CarrinhoBtnAgrupar}"
                             ClickedCommand="{Binding AgruparCommand}"
                             Style="{StaticResource flexButtonAction}"/>-->
 
@@ -342,7 +342,7 @@
                 <Label Style="{StaticResource labelGridHeader}" Text="{translator:Translate CarrinhoItemHeaderPrecoLiq}"      Grid.Row="0" Grid.Column="12" />
                 <Label Style="{StaticResource labelGridHeader}" Text="{translator:Translate CarrinhoHeaderValorTotal}"      Grid.Row="0" Grid.Column="13" />
                 <Label Style="{StaticResource labelGridHeader}" Text="{translator:Translate CarrinhoItemHeaderValorTotLiq}"      Grid.Row="0" Grid.Column="14" />
-                <!--<Label Style="{StaticResource labelGridHeader}" Text="Foto"             Grid.Row="0" Grid.Column="15"/>-->
+                <!--<Label Style="{StaticResource labelGridHeader}" Text="{translator:Translate CarrinhoColFoto}"             Grid.Row="0" Grid.Column="15"/>-->
                 <!--Header-->
 
 

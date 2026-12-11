@@ -228,7 +228,7 @@ namespace Pegada.Core.ViewModels
             }
             else
             {
-                await UserDialogs.Instance.AlertAsync("Não há produtos sem estoque para a data atual do carrinho.");
+                await UserDialogs.Instance.AlertAsync(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("CopiarMsgSemProdutosSemEstoque"));
                 return;
             }
             
@@ -272,7 +272,7 @@ namespace Pegada.Core.ViewModels
             {
                 if (PoliticaComercialSelecionada == null)
                 {
-                    await UserDialogs.Instance.AlertAsync("Selecione primeiro a Politica Comercial");
+                    await UserDialogs.Instance.AlertAsync(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("CopiarMsgSelecionePolitica"));
                     return;
                 }
 
@@ -309,13 +309,13 @@ namespace Pegada.Core.ViewModels
         {
             if (PoliticaComercialSelecionada == null || string.IsNullOrEmpty(PoliticaComercialSelecionada.Codigo))
             {
-                await UserDialogs.Instance.AlertAsync("Selecione a Politica Comercial primeiro!", AppName);
+                await UserDialogs.Instance.AlertAsync(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("CopiarMsgSelecionePolitica"), AppName);
                 return;
             }
 
             if (TabelaPrecoSelecionada == null || string.IsNullOrEmpty(TabelaPrecoSelecionada.Codigo))
             {
-                await UserDialogs.Instance.AlertAsync("Selecione a tabela de preço primeiro!", AppName);
+                await UserDialogs.Instance.AlertAsync(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("CopiarMsgSelecioneTabela"), AppName);
                 return;
             }
 
@@ -359,7 +359,7 @@ namespace Pegada.Core.ViewModels
             {
                 if (ClienteSelecionado == null)
                 {
-                    await UserDialogs.Instance.AlertAsync($"Selecione primeiro o cliente.", AppName);
+                    await UserDialogs.Instance.AlertAsync(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("CopiarMsgSelecioneCliente"), AppName);
                     return;
                 }
 
@@ -373,7 +373,7 @@ namespace Pegada.Core.ViewModels
 
                 if (!podeFazerPedido)
                 {
-                    await UserDialogs.Instance.AlertAsync($"Cliente bloqueado para efetuar pedido.", AppName, "OK");
+                    await UserDialogs.Instance.AlertAsync(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("CopiarMsgClienteBloqueado"), AppName, "OK");
                     return;
                 }
 
@@ -381,7 +381,7 @@ namespace Pegada.Core.ViewModels
                 //com CodSituacaoPedido "7" (cancelado) não pode ser copiado.
                 if (PedidoSelecionado.CodSituacaoPedido == "7")
                 {
-                    await UserDialogs.Instance.AlertAsync($"Não é possível copiar um pedido cancelado.", AppName, "OK");
+                    await UserDialogs.Instance.AlertAsync(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("CopiarMsgPedidoCancelado"), AppName, "OK");
                     return;
                 }
 
@@ -392,7 +392,7 @@ namespace Pegada.Core.ViewModels
                     }
                 }
 
-                UserDialogs.Instance.ShowLoading("Copiando pedido");
+                UserDialogs.Instance.ShowLoading(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("CopiarMsgCopiando"));
 
                 //Regra do Objective-C (CopiaCarrinhoViewController.touchSaveBtn): se o cliente permite ajuste
                 //de preço, o atendimento passa a aplicar markup; se o cliente ainda não tem markup definido
@@ -492,13 +492,13 @@ namespace Pegada.Core.ViewModels
                     MessagingCenter.Send<object>(this, "LoadCarrinho");
 
                     UserDialogs.Instance.HideLoading();
-                    await UserDialogs.Instance.AlertAsync($"Carrinho copiado com sucesso. {result.Result}", AppName, "OK");
+                    await UserDialogs.Instance.AlertAsync($"{new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("CopiarMsgSucesso")} {result.Result}", AppName, "OK");
                 }
                 else
                 {
                     UserDialogs.Instance.HideLoading();
                     string message = string.Join("\n", result.ListaErros);
-                    await UserDialogs.Instance.AlertAsync($"Não foi possível copiar o pedido. {message}", AppName, "OK");
+                    await UserDialogs.Instance.AlertAsync($"{new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("CopiarMsgErro")} {message}", AppName, "OK");
                 }
 
                 await PopupNavigation.Instance.PopAsync();

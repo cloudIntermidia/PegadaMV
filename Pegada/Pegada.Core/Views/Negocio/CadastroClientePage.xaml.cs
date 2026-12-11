@@ -2,6 +2,7 @@
 using MobiliVendas.Core.Domain.Commands.Results;
 using Pegada.Core.ViewModels;
 using Syncfusion.ListView.XForms;
+using Syncfusion.ListView.XForms.Control.Helpers;
 using Xamarin.Forms;
 using Xamarin.Forms.Xaml;
 using SegmentedControl = MobiliVendas.Core.CustomView.Controls.SegmentedControl.SegmentedControl;
@@ -60,13 +61,44 @@ namespace Pegada.Core.Views.Negocio
                 return;
 
             _contatoMenu = contato;
+            var lista = (SfListView)sender;
 
-            var indice = ((System.Collections.IList)((SfListView)sender).ItemsSource).IndexOf(contato);
-            var linhaY = TabelaY + System.Math.Min(indice * AlturaLinha, TabelaContatos.Height - AlturaLinha);
-            var centroX = TabelaX + TabelaLargura / 2;
-            AbsoluteLayout.SetLayoutBounds(BalaoMenuContato, new Rectangle(centroX - 80, linhaY - 48, 160, 40));
-            AbsoluteLayout.SetLayoutBounds(SetaMenuContato, new Rectangle(centroX - 7, linhaY - 15, 14, 14));
+            // Linha tocada: índice do item na lista (e.Position é relativo à célula), descontando a rolagem.
+            int indice = lista.DataSource?.DisplayItems?.IndexOf(contato) ?? -1;
+            if (indice < 0 && lista.ItemsSource is System.Collections.IList itens) indice = itens.IndexOf(contato);
+            if (indice < 0) indice = 0;
+            double rolagem = lista.GetScrollView()?.ScrollY ?? 0;
+
+            // Lista e menu estão em containers diferentes: tudo em coordenadas do BlocoCadastro.
+            var posLista = PosicaoNoBloco(lista);
+            var posMenu = PosicaoNoBloco(MenuContato);
+            double topoLinha = posLista.Y + indice * AlturaLinha - rolagem - posMenu.Y;
+            double baseLinha = topoLinha + AlturaLinha;
+            double centroX = System.Math.Max(posLista.X + 80, System.Math.Min(posLista.X + lista.Width / 2, posLista.X + lista.Width - 80)) - posMenu.X;
+
+            // Como o UIMenuController do PegadaIOS: acima da linha com a seta para baixo; sem espaço acima, abaixo
+            // da linha com a seta para cima. Nunca em cima da própria linha.
+            const double alturaBalao = 40, folgaSeta = 9;
+            bool abreAcima = topoLinha - folgaSeta - alturaBalao >= 0;
+            double balaoY = abreAcima ? topoLinha - folgaSeta - alturaBalao : baseLinha + folgaSeta;
+            double setaY = abreAcima ? topoLinha - folgaSeta - 7 : baseLinha + folgaSeta - 7; // quadrado 14 girado: meia ponta fora do balão
+            // Mostra ANTES de posicionar: com o AbsoluteLayout oculto, a troca de LayoutBounds não refaz o layout e o
+            // menu reabria na posição do primeiro toque.
             MenuContato.IsVisible = true;
+            AbsoluteLayout.SetLayoutBounds(BalaoMenuContato, new Rectangle(centroX - 80, balaoY, 160, alturaBalao));
+            AbsoluteLayout.SetLayoutBounds(SetaMenuContato, new Rectangle(centroX - 7, setaY, 14, 14));
+            MenuContato.ForceLayout();
+        }
+
+        private Point PosicaoNoBloco(VisualElement view)
+        {
+            double x = 0, y = 0;
+            for (Element el = view; el is VisualElement v && el != BlocoCadastro; el = el.Parent)
+            {
+                x += v.X + v.TranslationX;
+                y += v.Y + v.TranslationY;
+            }
+            return new Point(x, y);
         }
 
         private void FecharMenuContato_Tapped(object sender, System.EventArgs e)

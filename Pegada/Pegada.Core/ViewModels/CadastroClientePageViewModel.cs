@@ -381,7 +381,7 @@ namespace Pegada.Core.ViewModels
                     // -transmiteCadastros (PegadaIOS): todo cliente em situação 50 é transmitido, inclusive cliente do ERP editado;
                     // retorno sem sucesso para e mostra o erro do servidor (antes mostrava "enviados com sucesso" mesmo com falha).
                     string msg;
-                    UserDialogs.Instance.ShowLoading($"Transmitindo o cadastros...");
+                    UserDialogs.Instance.ShowLoading(new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("GlobalMsgTransmitindoCadastros"));
                     try
                     {
                         msg = await Pegada.Core.Services.TransmissaoClienteService.TransmitirClientes(_clienteRepository, _parametroSincronizacaRepository, listClientes);

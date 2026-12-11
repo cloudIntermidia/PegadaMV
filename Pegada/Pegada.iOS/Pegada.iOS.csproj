@@ -145,8 +145,14 @@
     <BundleResource Include="Resources\iconComu2.png" />
     <BundleResource Include="Resources\btn_sync.png" />
     <BundleResource Include="Resources\btn_logoff.png" />
+    <BundleResource Include="Resources\btn_sync@2x.png" />
+    <BundleResource Include="Resources\btn_logoff@2x.png" />
+    <BundleResource Include="Resources\ic_itm_logo.png" />
+    <BundleResource Include="Resources\btn_atendimento@2x.png" />
+    <BundleResource Include="Resources\iconComu2@2x.png" />
     <BundleResource Include="Resources\IconMobili.png" />
     <BundleResource Include="Resources\Novidades.png" />
+    <BundleResource Include="Resources\Novidades@2x.png" />
     <BundleResource Include="Resources\truck.png" />
     <BundleResource Include="Resources\nav_pedido_expreso_branco.png" />
     <BundleResource Include="Resources\nav_pedidofacil.png" />

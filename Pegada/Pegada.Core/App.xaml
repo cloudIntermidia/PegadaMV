@@ -77,6 +77,7 @@
             <converters:CompareValoresParaBoleano x:Key="CompareValoresParaBoleano"/>
             <converters:ValorParaMoeda x:Key="ValorParaMoeda"/>
             <converters:ValorPVLParaMoeda x:Key="ValorPVLParaMoeda"/>
+            <converters:PrefixoTraduzido x:Key="PrefixoTraduzido"/>
             <converters:Base64ParaImagem x:Key="Base64ParaImagem"/>
             <!-- Foto da célula do catálogo lida sob demanda, com chave de cache por foto (MobiliVendas.Core.Utils.FotoCatalogo) -->
             <utils:FotoCatalogoCacheKeyFactory x:Key="FotoCatalogoCacheKey"/>
@@ -536,7 +537,7 @@
                         <Label Margin="0,6,99,0" HorizontalOptions="End" VerticalOptions="Start" HeightRequest="16" VerticalTextAlignment="Center"
                                behaviors:EscalaCelula.EscalaFonte="True"
                                WidthRequest="140" HorizontalTextAlignment="End" InputTransparent="True"
-                               IsVisible="{Binding ExibePrecoDe}" Text="{Binding PrecoDeUI, StringFormat='De: {0}'}" LineBreakMode="NoWrap"
+                               IsVisible="{Binding ExibePrecoDe}" Text="{Binding PrecoDeUI, Converter={StaticResource PrefixoTraduzido}, ConverterParameter=CatalogoCelulaPrecoDe}" LineBreakMode="NoWrap"
                                FontSize="10" FontFamily="{StaticResource RobotoBoldFont}" TextColor="LightGray" TextDecorations="Strikethrough" />
 
                         <!-- priceLabel (164,0,80,16) - preço Por (promocional) ou preço normal -->
@@ -545,7 +546,7 @@
                                IsVisible="{Binding IsMostraPreco}" Text="{Binding PrecoPorUI}" FontSize="11">
                             <Label.Triggers>
                                 <DataTrigger TargetType="Label" Binding="{Binding EhPromocional}" Value="True">
-                                    <Setter Property="Text" Value="{Binding PrecoPorUI, StringFormat='Por: {0}'}"/>
+                                    <Setter Property="Text" Value="{Binding PrecoPorUI, Converter={StaticResource PrefixoTraduzido}, ConverterParameter=CatalogoCelulaPrecoPor}"/>
                                     <Setter Property="TextColor" Value="#006633"/>
                                     <Setter Property="FontFamily" Value="{StaticResource RobotoBoldFont}"/>
                                 </DataTrigger>

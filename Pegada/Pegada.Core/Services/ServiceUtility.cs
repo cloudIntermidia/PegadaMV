@@ -72,7 +72,7 @@ namespace Pegada.Core.Services
                 if (!carrinho.CodPessoaCliente.Contains(".") &&
                     carrinho.Observacoes != null)
                 {
-                    UserDialogs.Instance.ShowLoading($"Enviando e-mail de aprovação pedido {carrinho.CodCarrinho}");
+                    UserDialogs.Instance.ShowLoading($"{new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("PedidoMsgEnviandoEmailAprovacao")} {carrinho.CodCarrinho}");
 
                     var camposItem = (await _sqlAsyncConnection.QueryAsync<SqliteTableInfoCommandResult>("PRAGMA table_info(TBT_ITEM_CARRINHO);")).Select(x => x.name).ToList();
                     string sqlCamposItem = string.Join(",", camposItem);
