@@ -9,6 +9,7 @@
              xmlns:flv="clr-namespace:DLToolkit.Forms.Controls;assembly=DLToolkit.Forms.Controls.FlowListView"
              xmlns:dataTemplate="clr-namespace:MobiliVendas.Core.Utils.DataTemplates;assembly=MobiliVendas.Core"
              xmlns:behaviors="clr-namespace:Pegada.Core.Behaviors"
+             xmlns:translator="clr-namespace:MobiliVendas.Core.Helpers;assembly=MobiliVendas.Core"
              x:Class="Pegada.Core.App">
     <Application.Resources>
         <ResourceDictionary>
@@ -487,11 +488,11 @@
                             CacheKeyFactory="{StaticResource FotoCatalogoCacheKey}" LoadingPlaceholder="NaoDisp.png" ErrorPlaceholder="NaoDisp.png" Aspect="AspectFit" />
 
                         <!-- iconPromo (8,2,26,26) -->
-                        <ffimageloading:CachedImage Margin="8,2,0,0" HorizontalOptions="Start" VerticalOptions="Start" WidthRequest="26" HeightRequest="26" DownsampleToViewSize="False" Aspect="AspectFit"
+                        <ffimageloading:CachedImage FadeAnimationEnabled="False" FadeAnimationForCachedImages="False" Margin="8,2,0,0" HorizontalOptions="Start" VerticalOptions="Start" WidthRequest="26" HeightRequest="26" DownsampleToViewSize="False" Aspect="AspectFit"
                             Source="{Binding ExibeEtiquetaPromocao, Converter={StaticResource BoleanoParaImagem}, ConverterParameter=',etiqueta_promocao.png'}" />
 
                         <!-- iconDesconto (45,0,33,30) -->
-                        <ffimageloading:CachedImage Margin="45,0,0,0" HorizontalOptions="Start" VerticalOptions="Start" WidthRequest="33" HeightRequest="30" DownsampleToViewSize="False" Aspect="AspectFit"
+                        <ffimageloading:CachedImage FadeAnimationEnabled="False" FadeAnimationForCachedImages="False" Margin="45,0,0,0" HorizontalOptions="Start" VerticalOptions="Start" WidthRequest="33" HeightRequest="30" DownsampleToViewSize="False" Aspect="AspectFit"
                             Source="{Binding ExibeSetaBaixoVermelha, Converter={StaticResource BoleanoParaImagem}, ConverterParameter=',seta_baixo_vermelha.png'}" />
 
                         <!-- carrinhoIcon (93,0,24,24) -->
@@ -499,19 +500,19 @@
                                IsVisible="{Binding ExibeCarrinho, Converter={StaticResource IntToBoolConverter}}" />
 
                         <!-- iconCampeaoVenda (8,30,26,26) -->
-                        <ffimageloading:CachedImage Margin="8,30,0,0" HorizontalOptions="Start" VerticalOptions="Start" WidthRequest="26" HeightRequest="26" DownsampleToViewSize="False" Aspect="AspectFit"
+                        <ffimageloading:CachedImage FadeAnimationEnabled="False" FadeAnimationForCachedImages="False" Margin="8,30,0,0" HorizontalOptions="Start" VerticalOptions="Start" WidthRequest="26" HeightRequest="26" DownsampleToViewSize="False" Aspect="AspectFit"
                             Source="{Binding ExibeTrofeu, Converter={StaticResource BoleanoParaImagem}, ConverterParameter=',trofeu.png'}" />
 
                         <!-- iconMid (13,65,16,16) -->
-                        <ffimageloading:CachedImage Margin="13,65,0,0" HorizontalOptions="Start" VerticalOptions="Start" WidthRequest="16" HeightRequest="16" DownsampleToViewSize="False" Aspect="AspectFit"
+                        <ffimageloading:CachedImage FadeAnimationEnabled="False" FadeAnimationForCachedImages="False" Margin="13,65,0,0" HorizontalOptions="Start" VerticalOptions="Start" WidthRequest="16" HeightRequest="16" DownsampleToViewSize="False" Aspect="AspectFit"
                             Source="{Binding ExibeTV, Converter={StaticResource BoleanoParaImagem}, ConverterParameter=',tv.png'}" />
 
                         <!-- iconNov (8,83,24,24) -->
-                        <ffimageloading:CachedImage Margin="8,83,0,0" HorizontalOptions="Start" VerticalOptions="Start" WidthRequest="24" HeightRequest="24" DownsampleToViewSize="False" Aspect="AspectFit"
+                        <ffimageloading:CachedImage FadeAnimationEnabled="False" FadeAnimationForCachedImages="False" Margin="8,83,0,0" HorizontalOptions="Start" VerticalOptions="Start" WidthRequest="24" HeightRequest="24" DownsampleToViewSize="False" Aspect="AspectFit"
                             Source="{Binding ExibeNew, Converter={StaticResource BoleanoParaImagem}, ConverterParameter=',new.png'}" />
 
                         <!-- btnFavorito (8,120,25,25) - preso ao rodapé (184-120-25 = 39): em célula mais alta não fica mais acima da descrição -->
-                        <ffimageloading:CachedImage Margin="8,0,0,39" behaviors:EscalaCelula.Modo="MantemBaixo" HorizontalOptions="Start" VerticalOptions="End" WidthRequest="25" HeightRequest="25" DownsampleToViewSize="False" Aspect="AspectFit"
+                        <ffimageloading:CachedImage FadeAnimationEnabled="False" FadeAnimationForCachedImages="False" Margin="8,0,0,39" behaviors:EscalaCelula.Modo="MantemBaixo" HorizontalOptions="Start" VerticalOptions="End" WidthRequest="25" HeightRequest="25" DownsampleToViewSize="False" Aspect="AspectFit"
                             IsVisible="{Binding IsCelulaCombinacao, Converter={StaticResource InverterValoresParaBoleano}}"
                             Source="{Binding ItemChecado, Converter={StaticResource BoleanoParaImagem}, ConverterParameter='wish_unchecked.png,wish_checked.png'}">
                             <ffimageloading:CachedImage.GestureRecognizers>
@@ -521,7 +522,7 @@
 
                         <!-- Combinações: a descrição (2 linhas, 31 de altura) cresce com a célula, então a estrela sobe junto (margem baixo
                              escala, sem MantemBaixo) e fica mais afastada dela (44 em vez de 39), a pedido do cliente -->
-                        <ffimageloading:CachedImage Margin="8,0,0,44" HorizontalOptions="Start" VerticalOptions="End" WidthRequest="25" HeightRequest="25" DownsampleToViewSize="False" Aspect="AspectFit"
+                        <ffimageloading:CachedImage FadeAnimationEnabled="False" FadeAnimationForCachedImages="False" Margin="8,0,0,44" HorizontalOptions="Start" VerticalOptions="End" WidthRequest="25" HeightRequest="25" DownsampleToViewSize="False" Aspect="AspectFit"
                             IsVisible="{Binding IsCelulaCombinacao}"
                             Source="{Binding ItemChecado, Converter={StaticResource BoleanoParaImagem}, ConverterParameter='wish_unchecked.png,wish_checked.png'}">
                             <ffimageloading:CachedImage.GestureRecognizers>
@@ -564,15 +565,19 @@
                                FontSize="11" FontFamily="{StaticResource RobotoNormalFont}" />
 
                         <!-- iconEstoqueAvulso (190,33,25,25) -->
-                        <ffimageloading:CachedImage Margin="0,33,40,0" HorizontalOptions="End" VerticalOptions="Start" WidthRequest="25" HeightRequest="25" DownsampleToViewSize="False" Aspect="AspectFit"
+                        <ffimageloading:CachedImage FadeAnimationEnabled="False" FadeAnimationForCachedImages="False" Margin="0,33,40,0" HorizontalOptions="End" VerticalOptions="Start" WidthRequest="25" HeightRequest="25" DownsampleToViewSize="False" Aspect="AspectFit"
                             Source="{Binding ExibeEstoqueAvulso, Converter={StaticResource BoleanoParaImagem}, ConverterParameter=',e_a.png'}">
                             <ffimageloading:CachedImage.GestureRecognizers>
                                 <TapGestureRecognizer Command="{Binding DirecionarB2bCommand}" CommandParameter="{Binding .}"/>
                             </ffimageloading:CachedImage.GestureRecognizers>
                         </ffimageloading:CachedImage>
+                        <!-- Quantidade do estoque avulso do modelo/cor, centralizada embaixo do ícone (mesmo padrão do caminhão/caixa azul) -->
+                        <Label Margin="0,58,35,0" HorizontalOptions="End" VerticalOptions="Start" WidthRequest="35" HeightRequest="19" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" InputTransparent="True"
+                               IsVisible="{Binding ExibeEstoqueAvulso, Converter={StaticResource IntToBoolConverter}}"
+                               behaviors:EscalaCelula.EscalaFonte="True" Text="{Binding EstoqueAvulso}" FontSize="9" FontFamily="{StaticResource RobotoNormalFont}" />
 
                         <!-- btnPE (220,33,32,32) + estoqueLbl (215,56,35,19) -->
-                        <ffimageloading:CachedImage Margin="0,33,3,0" HorizontalOptions="End" VerticalOptions="Start" WidthRequest="32" HeightRequest="32" DownsampleToViewSize="False" Aspect="AspectFit"
+                        <ffimageloading:CachedImage FadeAnimationEnabled="False" FadeAnimationForCachedImages="False" Margin="0,33,3,0" HorizontalOptions="End" VerticalOptions="Start" WidthRequest="32" HeightRequest="32" DownsampleToViewSize="False" Aspect="AspectFit"
                             IsVisible="{Binding ExibeProntaEntrega, Converter={StaticResource IntToBoolConverter}}"
                             Source="{Binding ExibeProntaEntrega, Converter={StaticResource BoleanoParaImagem}, ConverterParameter=',pronta_entrega.png'}">
                             <ffimageloading:CachedImage.GestureRecognizers>
@@ -585,7 +590,7 @@
                         </ContentView>
 
                         <!-- btnSoPe (mesmo frame do btnPE) + quantidade no lugar do estoqueLbl -->
-                        <ffimageloading:CachedImage Margin="0,33,3,0" HorizontalOptions="End" VerticalOptions="Start" WidthRequest="32" HeightRequest="32" DownsampleToViewSize="False" Aspect="AspectFit"
+                        <ffimageloading:CachedImage FadeAnimationEnabled="False" FadeAnimationForCachedImages="False" Margin="0,33,3,0" HorizontalOptions="End" VerticalOptions="Start" WidthRequest="32" HeightRequest="32" DownsampleToViewSize="False" Aspect="AspectFit"
                             IsVisible="{Binding IsSoPE}"
                             Source="{Binding IsSoPE, Converter={StaticResource BoleanoParaImagem}, ConverterParameter=',SoPE.png'}">
                             <ffimageloading:CachedImage.GestureRecognizers>
@@ -604,7 +609,7 @@
                         </ContentView>
 
                         <!-- iconEstoqueFuturo (225,78,25,25) + estoqueFutLbl (215,104,35,19) - touchEstoqueFuturo do PegadaIOS -->
-                        <ffimageloading:CachedImage Margin="0,78,5,0" HorizontalOptions="End" VerticalOptions="Start" WidthRequest="25" HeightRequest="25" DownsampleToViewSize="False" Aspect="AspectFit"
+                        <ffimageloading:CachedImage FadeAnimationEnabled="False" FadeAnimationForCachedImages="False" Margin="0,78,5,0" HorizontalOptions="End" VerticalOptions="Start" WidthRequest="25" HeightRequest="25" DownsampleToViewSize="False" Aspect="AspectFit"
                             IsVisible="{Binding ExibeCaixaAzul, Converter={StaticResource IntToBoolConverter}}"
                             Source="{Binding ExibeCaixaAzul, Converter={StaticResource BoleanoParaImagem}, ConverterParameter=',caixa_azul.jpeg'}">
                             <ffimageloading:CachedImage.GestureRecognizers>
@@ -616,13 +621,13 @@
                                behaviors:EscalaCelula.EscalaFonte="True" Text="{Binding EstoqueFuturo}" FontSize="9" FontFamily="{StaticResource RobotoNormalFont}" />
 
                         <!-- iconInativo (219,136,35,25) = fora de linha - preso ao rodapé (184-136-25 = 23), como a estrela e a sigla -->
-                        <ffimageloading:CachedImage Margin="0,0,1,23" behaviors:EscalaCelula.Modo="MantemBaixo" HorizontalOptions="End" VerticalOptions="End" WidthRequest="35" HeightRequest="25" DownsampleToViewSize="False" Aspect="AspectFit"
+                        <ffimageloading:CachedImage FadeAnimationEnabled="False" FadeAnimationForCachedImages="False" Margin="0,0,1,23" behaviors:EscalaCelula.Modo="MantemBaixo" HorizontalOptions="End" VerticalOptions="End" WidthRequest="35" HeightRequest="25" DownsampleToViewSize="False" Aspect="AspectFit"
                             Source="{Binding ExibeForaLinha, Converter={StaticResource BoleanoParaImagem}, ConverterParameter=',fora_linha.png'}" />
 
                         <!-- "SOMENTE ESTOQUE" = descLabel (16,148,236,20) do PegadaIOS: entre a foto e a descLabelCompl, presa ao rodapé.
                              Só na grade de Modelos (_isModelo no iOS); nas Combinações o iOS não mostra. -->
                         <Label Margin="16,0,3,20" behaviors:EscalaCelula.EscalaFonte="True" HorizontalOptions="Fill" VerticalOptions="End" HeightRequest="20" HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
-                               Text="SOMENTE ESTOQUE" IsVisible="{Binding IsSoPE}"
+                               Text="{translator:Translate CatalogoSomenteEstoque}" IsVisible="{Binding IsSoPE}"
                                TextColor="Black" FontSize="12" FontFamily="{StaticResource RobotoBoldFont}">
                             <Label.Triggers>
                                 <DataTrigger TargetType="Label" Binding="{Binding IsCelulaCombinacao}" Value="True">

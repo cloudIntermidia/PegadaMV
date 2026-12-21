@@ -799,11 +799,15 @@ namespace Pegada.Core.ViewModels
             await PopupNavigation.Instance.PopAsync();
         }
 
+        // evita empilhar o seletor duas vezes com toques seguidos
+        private bool _abrindoSeletor;
+
         public async void SelecionarCondicaoPagamento()
         {
+            if (_abrindoSeletor) return;
+            _abrindoSeletor = true;
             try
             {
-
                 await PopupNavigation.Instance.PushAsync(
                     RgPopupUtility.GerarPopupGenerico(new ObservableCollection<GenericComboResult>(CondicoesPagamento),
                     CondicaoPagamentoSelecionada,
@@ -812,6 +816,10 @@ namespace Pegada.Core.ViewModels
             catch (Exception ex)
             {
                 await UserDialogs.Instance.AlertAsync(ex.Message);
+            }
+            finally
+            {
+                _abrindoSeletor = false;
             }
         }
 
@@ -832,9 +840,10 @@ namespace Pegada.Core.ViewModels
 
         public async void SelecionarClienteEntrega()
         {
+            if (_abrindoSeletor) return;
+            _abrindoSeletor = true;
             try
             {
-
                 await PopupNavigation.Instance.PushAsync(
                     RgPopupUtility.GerarPopupGenerico(new ObservableCollection<GenericComboResult>(ClientesEntrega),
                     SetClienteEntregaSelecionado,
@@ -843,6 +852,10 @@ namespace Pegada.Core.ViewModels
             catch (Exception ex)
             {
                 await UserDialogs.Instance.AlertAsync(ex.Message);
+            }
+            finally
+            {
+                _abrindoSeletor = false;
             }
         }
 
