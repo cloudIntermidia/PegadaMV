@@ -486,7 +486,7 @@
                             Text="{translator:Translate CarrinhoBtnEditar}"
                             ClickedCommand="{Binding EditarItemCommand}"
                             Style="{StaticResource flexButtonAction}"
-                            IsVisible="{Binding MostraEditarDesmembrarItem}" />
+                            IsVisible="{Binding MostraEditarItem}" />
 
                         <controls:FlexButton
                             Text="{translator:Translate GlobalBtnDesmembrar}"

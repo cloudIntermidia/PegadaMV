@@ -70,7 +70,11 @@
     I.ValorUnitarioLiquidoOriginal,
     I.ValorUnitarioLiquidoDif,
     -- dataDisponivelLabel (ItemCarrinhoTableViewController, PegadaIOS): 'DISPONIVEL' ou a data do Estoque Futuro em dd/MM/yyyy.
-    CASE WHEN I.DataDisponibilidade IS NULL OR I.DataDisponibilidade = 'DISPONIVEL' THEN I.DataDisponibilidade ELSE strftime('%d/%m/%Y', I.DataDisponibilidade) END AS DataDisponivel
+    -- Item do Estoque Avulso da PE é gravado como 'DISPONIVEL'; na tela aparece 'AVULSO' (pela caixa de origem).
+    CASE WHEN EXISTS (SELECT 1 FROM TBT_ITEM_PRONTA_ENTREGA IPEA
+                       WHERE IPEA.CodItemProntaEntrega = I.CodItemProntaEntrega
+                         AND IFNULL(IPEA.IndEstoqueAvulso, 0) > 0) THEN 'AVULSO'
+         WHEN I.DataDisponibilidade IS NULL OR I.DataDisponibilidade = 'DISPONIVEL' THEN I.DataDisponibilidade ELSE strftime('%d/%m/%Y', I.DataDisponibilidade) END AS DataDisponivel
 FROM TBT_ITEM_CARRINHO I
 LEFT JOIN TBT_CARRINHO C ON C.CodCarrinho = I.CodCarrinho
 LEFT JOIN TBT_ITEM_TABELA_PRECO ITP ON ITP.CodTabelaPreco = I.CodTabelaPreco AND I.CodProduto = ITP.CodProduto

@@ -27,6 +27,13 @@ namespace Pegada.Core.ViewModels
         public string DescricaoExibicao { get; set; }
         public int Qtd { get => _qtd; set => SetProperty(ref _qtd, value); }
 
+        // Estoque Avulso: máximo de pares do tamanho (saldo da caixa); null = sem limite (item normal).
+        public int? Maximo { get; set; }
+        public bool TemMaximo => Maximo.HasValue;
+        // Avulso ganha a linha do máximo entre a quantidade e o "-".
+        public double AlturaColuna => TemMaximo ? 169 : 138;
+        public Rectangle BoundsMenos => new Rectangle(5, TemMaximo ? 134 : 103, 60, 35);
+
         public ICommand MaisCommand { get; set; }
         public ICommand MenosCommand { get; set; }
     }
@@ -40,6 +47,11 @@ namespace Pegada.Core.ViewModels
         private CarrinhoCommandResult _carrinho;
         private List<ItemCommandResult> _itens;
         private List<int> _tamanhosPossiveis = new List<int>();
+        // Item do Estoque Avulso da PE: edita por par, travado no saldo de cada tamanho, sem corrugado/encaixotamento.
+        private bool _avulso;
+        public bool Avulso { get => _avulso; private set { SetProperty(ref _avulso, value); RaisePropertyChanged(nameof(BoundsPopup)); RaisePropertyChanged(nameof(BoundsGrade)); } }
+        public Rectangle BoundsPopup => new Rectangle(0.5, 0.5, 830, _avulso ? 347 : 316);
+        public Rectangle BoundsGrade => new Rectangle(162, 141, 650, _avulso ? 173 : 142);
 
         private string _descricao;
         public string Descricao { get => _descricao; set => SetProperty(ref _descricao, value); }
@@ -76,6 +88,21 @@ namespace Pegada.Core.ViewModels
             _carrinho = carrinho;
             _itens = itensMarcados;
             var primeiro = _itens[0];
+
+            Avulso = await _repositorio.ItemEhAvulso(primeiro.CodCarrinho, primeiro.CodItemCarrinho);
+            if (!_avulso && !carrinho.NaoEProntaEntrega)
+            {
+                await UserDialogs.Instance.AlertAsync("Na Pronta Entrega só itens de Estoque Avulso podem ser editados.", new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("GlobalAtencaoIOS"));
+                return false;
+            }
+            if (_avulso && _itens.Count > 1)
+            {
+                await UserDialogs.Instance.AlertAsync("Itens de Estoque Avulso são editados um por vez. Marque somente um item.", new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("GlobalAtencaoIOS"));
+                return false;
+            }
+            Dictionary<string, int> maximoAvulso = _avulso
+                ? await _repositorio.BuscarMaximoAvulso(primeiro.CodCarrinho, primeiro.CodItemCarrinho)
+                : null;
 
             var derivacoesPrimeiro = await CarregarDerivacoes(primeiro);
 
@@ -117,6 +144,8 @@ namespace Pegada.Core.ViewModels
             string possiveis = await _repositorio.BuscarTamanhosPossiveis(primeiro.CodProduto);
             _tamanhosPossiveis = (possiveis ?? string.Empty).Split('|')
                 .Select(t => int.TryParse(t, out int v) ? v : 0).Where(v => v > 0).OrderBy(v => v).ToList();
+            if (_avulso)
+                _tamanhosPossiveis.Clear();
             TamanhosVisivel = _tamanhosPossiveis.Count > 0;
             Tamanhos = "Tamanhos: " + string.Join("-", _tamanhosPossiveis);
 
@@ -126,6 +155,10 @@ namespace Pegada.Core.ViewModels
             Linhas.Clear();
             foreach (var d in derivacoesPrimeiro)
             {
+                // Avulso: só os tamanhos que a caixa tem.
+                if (_avulso && !maximoAvulso.ContainsKey(d.CodDerivacao) && d.Qtd <= 0)
+                    continue;
+
                 string tamanhoPais = null;
                 tamanhosPais?.TryGetValue(d.CodDerivacao, out tamanhoPais);
                 var linha = new GradeItemLinha
@@ -133,7 +166,8 @@ namespace Pegada.Core.ViewModels
                     CodDerivacao = d.CodDerivacao,
                     Descricao = d.Descricao,
                     DescricaoExibicao = tamanhoPais ?? d.Descricao,
-                    Qtd = (int)d.Qtd
+                    Qtd = (int)d.Qtd,
+                    Maximo = _avulso ? (maximoAvulso.TryGetValue(d.CodDerivacao, out int max) ? max : 0) : (int?)null
                 };
                 linha.MaisCommand = new Command(() => Alterar(linha, +1));
                 linha.MenosCommand = new Command(() => Alterar(linha, -1));
@@ -154,6 +188,12 @@ namespace Pegada.Core.ViewModels
         {
             if (delta < 0 && linha.Qtd == 0)
                 return;
+
+            if (delta > 0 && linha.Maximo.HasValue && linha.Qtd + delta > linha.Maximo.Value)
+            {
+                UserDialogs.Instance.Toast($"Tamanho {linha.DescricaoExibicao}: máximo de {linha.Maximo} par(es) disponível(is).");
+                return;
+            }
 
             linha.Qtd += delta;
             RaisePropertyChanged(nameof(QtdTotal));
@@ -277,6 +317,21 @@ namespace Pegada.Core.ViewModels
                 {
                     await AbrirEncaixotamento();
                     return;
+                }
+
+                // Avulso: confere o saldo de novo (outro carrinho pode ter consumido a caixa enquanto a tela estava aberta).
+                if (_avulso)
+                {
+                    var maximo = await _repositorio.BuscarMaximoAvulso(_itens[0].CodCarrinho, _itens[0].CodItemCarrinho);
+                    foreach (var l in Linhas.Where(l => l.Qtd > 0))
+                    {
+                        int max = maximo.TryGetValue(l.CodDerivacao, out int m) ? m : 0;
+                        if (l.Qtd > max)
+                        {
+                            await UserDialogs.Instance.AlertAsync($"Tamanho {l.DescricaoExibicao}: só há {max} par(es) disponível(is).", new MobiliVendas.Core.Helpers.TranslateExtension().GetMessage("GlobalAtencaoIOS"));
+                            return;
+                        }
+                    }
                 }
 
                 foreach (var item in _itens)

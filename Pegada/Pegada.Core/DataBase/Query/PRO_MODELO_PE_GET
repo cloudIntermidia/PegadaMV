@@ -1,4 +1,4 @@
--- Lista da Pronta Entrega do Pegada, espelhando ItemProntaEntrega.m setFiltersPE:(NSDictionary *) (PegadaIOS).
+﻿-- Lista da Pronta Entrega do Pegada, espelhando ItemProntaEntrega.m setFiltersPE:(NSDictionary *) (PegadaIOS).
 -- Diferenças em relação ao PRO_MODELO_PE_GET compartilhado (que continua valendo para os outros apps):
 --  * preço não é obrigatório: com atendimento o PRECO é só LEFT JOIN na tabela do atendimento (sem PESSOA_TABELA_PRECO);
 --    sem atendimento é a tabela do representante e o HabilitaVendaPE só é exigido para quem tem FazPedidoIpad = 1;
@@ -58,8 +58,17 @@ INNER JOIN
 (
     -- VIEW_ESTOQUE_PRODUTO (IMDBConfigUtils.m) + PESSOA_CD: um registro por lote (produto, CD, data, futuro, avulso);
     -- caixa já em carrinho ativo (1/99) não conta (Defeito #20735).
+    -- Estoque Avulso é vendido por par (grade avulsa da PE): a caixa continua no estoque com o saldo
+    -- = Quantidade menos os pares dela já em carrinho de PE; some só quando zera.
     SELECT IPE.CodProduto,
-           SUM(IPE.Quantidade) AS Quantidade,
+           SUM(MAX(0, IPE.Quantidade - CASE WHEN IFNULL(IPE.IndEstoqueAvulso, 0) > 0
+                THEN IFNULL((SELECT SUM(G.Qtd * IFNULL(NULLIF(IC.QtdCaixa, 0), 1))
+                      FROM TBT_ITEM_CARRINHO IC
+                     INNER JOIN TBT_CARRINHO C ON C.CodCarrinho = IC.CodCarrinho
+                     INNER JOIN TBT_GRADE_ITEM_CARRINHO G ON G.CodCarrinho = IC.CodCarrinho AND G.CodItemCarrinho = IC.CodItemCarrinho
+                     WHERE IC.CodItemProntaEntrega = IPE.CodItemProntaEntrega
+                       AND C.CodTipoPedido = '7'
+                       AND C.CodSituacaoPedido IN ('1', '3', '99')), 0) ELSE 0 END)) AS Quantidade,
            IPE.CodFabrica,
            IPE.DataDisponibilidade,
            IFNULL(IPE.IndEstoqueFuturo, 0) AS IndEstoqueFuturo,
@@ -68,18 +77,26 @@ INNER JOIN
       FROM TBT_ITEM_PRONTA_ENTREGA IPE
       JOIN TBT_PESSOA_CD PCD ON PCD.CodFabrica = IPE.CodFabrica
        AND PCD.CodPessoa = '@PePessoaCD'
-     WHERE NOT EXISTS (
+     WHERE (IFNULL(IPE.IndEstoqueAvulso, 0) > 0 OR NOT EXISTS (
             SELECT 1
               FROM TBT_CARRINHO C
              INNER JOIN TBT_ITEM_CARRINHO IC ON C.CodCarrinho = IC.CodCarrinho
                AND IPE.CodItemProntaEntrega = IC.CodItemProntaEntrega
                AND C.CodSituacaoPedido IN ('1', '99')
-     )
+     ))
      GROUP BY IPE.CodProduto,
               IPE.CodFabrica,
               IPE.DataDisponibilidade,
               IFNULL(IPE.IndEstoqueFuturo, 0),
               IFNULL(IPE.IndEstoqueAvulso, 0)
+    HAVING IFNULL(IPE.IndEstoqueAvulso, 0) = 0 OR SUM(MAX(0, IPE.Quantidade - CASE WHEN IFNULL(IPE.IndEstoqueAvulso, 0) > 0
+                THEN IFNULL((SELECT SUM(G.Qtd * IFNULL(NULLIF(IC.QtdCaixa, 0), 1))
+                      FROM TBT_ITEM_CARRINHO IC
+                     INNER JOIN TBT_CARRINHO C ON C.CodCarrinho = IC.CodCarrinho
+                     INNER JOIN TBT_GRADE_ITEM_CARRINHO G ON G.CodCarrinho = IC.CodCarrinho AND G.CodItemCarrinho = IC.CodItemCarrinho
+                     WHERE IC.CodItemProntaEntrega = IPE.CodItemProntaEntrega
+                       AND C.CodTipoPedido = '7'
+                       AND C.CodSituacaoPedido IN ('1', '3', '99')), 0) ELSE 0 END)) > 0
 ) AS VEP ON VEP.CodProduto = P.CodProduto
 LEFT JOIN TBT_MODELO M ON M.CodModelo = P.CodModelo
 LEFT JOIN TBT_LINHA L ON L.CodLinha = M.CodLinha

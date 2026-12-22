@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -18,6 +18,68 @@ namespace Pegada.Core.Repositories
             _sqlAsyncConnection = context.DbConnectionAsync();
         }
 
+        private class CaixaAvulsaItem
+        {
+            public string CodItemProntaEntrega { get; set; }
+            public string Agrupador { get; set; }
+        }
+
+        private class ConsumoAvulso
+        {
+            public string CodDerivacao { get; set; }
+            public int Qtd { get; set; }
+        }
+
+        // Item do carrinho que veio do Estoque Avulso da PE (caixa com IndEstoqueAvulso, vendida por par).
+        public async Task<bool> ItemEhAvulso(string codCarrinho, decimal codItemCarrinho)
+        {
+            return await _sqlAsyncConnection.ExecuteScalarAsync<int>(
+                "SELECT COUNT(1) FROM TBT_ITEM_CARRINHO IC " +
+                " INNER JOIN TBT_ITEM_PRONTA_ENTREGA IPE ON IPE.CodItemProntaEntrega = IC.CodItemProntaEntrega " +
+                " WHERE IC.CodCarrinho = ? AND IC.CodItemCarrinho = ? AND IFNULL(IPE.IndEstoqueAvulso, 0) > 0",
+                codCarrinho, (int)codItemCarrinho) > 0;
+        }
+
+        // Máximo por tamanho que o item avulso pode ter: pares da caixa (Agrupador "deriv|qtd|...") menos o que
+        // OUTROS itens de carrinho de PE (tipo 7, situação 1/3/99) já usam da mesma caixa. Tamanho fora da caixa = 0.
+        public async Task<Dictionary<string, int>> BuscarMaximoAvulso(string codCarrinho, decimal codItemCarrinho)
+        {
+            int codItem = (int)codItemCarrinho;
+            var caixa = (await _sqlAsyncConnection.QueryAsync<CaixaAvulsaItem>(
+                "SELECT IPE.CodItemProntaEntrega, IPE.Agrupador FROM TBT_ITEM_CARRINHO IC " +
+                " INNER JOIN TBT_ITEM_PRONTA_ENTREGA IPE ON IPE.CodItemProntaEntrega = IC.CodItemProntaEntrega " +
+                " WHERE IC.CodCarrinho = ? AND IC.CodItemCarrinho = ?",
+                codCarrinho, codItem)).FirstOrDefault();
+
+            var maximo = new Dictionary<string, int>();
+            if (caixa == null)
+                return maximo;
+
+            var partes = (caixa.Agrupador ?? string.Empty).Split('|');
+            for (int i = 0; i + 1 < partes.Length; i += 2)
+            {
+                decimal.TryParse(partes[i + 1], System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out decimal qtd);
+                maximo[partes[i]] = (maximo.TryGetValue(partes[i], out int atual) ? atual : 0) + (int)qtd;
+            }
+
+            var consumo = await _sqlAsyncConnection.QueryAsync<ConsumoAvulso>(
+                "SELECT G.CodDerivacao, SUM(G.Qtd * IFNULL(NULLIF(IC.QtdCaixa, 0), 1)) AS Qtd " +
+                "  FROM TBT_ITEM_CARRINHO IC " +
+                " INNER JOIN TBT_CARRINHO C ON C.CodCarrinho = IC.CodCarrinho " +
+                " INNER JOIN TBT_GRADE_ITEM_CARRINHO G ON G.CodCarrinho = IC.CodCarrinho AND G.CodItemCarrinho = IC.CodItemCarrinho " +
+                " WHERE IC.CodItemProntaEntrega = ? " +
+                "   AND C.CodTipoPedido = '7' AND C.CodSituacaoPedido IN ('1', '3', '99') " +
+                "   AND NOT (IC.CodCarrinho = ? AND IC.CodItemCarrinho = ?) " +
+                " GROUP BY G.CodDerivacao",
+                caixa.CodItemProntaEntrega, codCarrinho, codItem);
+
+            foreach (var c in consumo)
+                if (maximo.ContainsKey(c.CodDerivacao))
+                    maximo[c.CodDerivacao] = Math.Max(0, maximo[c.CodDerivacao] - c.Qtd);
+
+            return maximo;
+        }
+
         // Todas as numerações ativas da grade do item (com a quantidade atual do item; 0 quando ainda não há linha).
         // O carrinho do MV só guarda as numerações com quantidade, então sem isso não seria possível incluir um tamanho novo.
         public async Task<List<DerivacaoGradeResult>> BuscarDerivacoesEditaveis(string codCarrinho, decimal codItemCarrinho, string codGrade)
@@ -33,7 +95,8 @@ namespace Pegada.Core.Repositories
                 "LEFT JOIN TBT_GRADE_ITEM_CARRINHO GIC ON GIC.CodCarrinho = ? AND GIC.CodItemCarrinho = ? AND GIC.CodDerivacao = DG.CodDerivacao " +
                 "WHERE DG.CodGrade = ? " +
                 "AND (DG.IndAtivo = 1 OR GIC.CodGradeItemCarrinho IS NOT NULL) " +
-                "ORDER BY DG.Ordem";
+                // Pela numeração (37, 38, ... 44); descrição não numérica vai antes, em ordem alfabética, e empate cai no Ordem.
+                "ORDER BY CASE WHEN D.Descricao GLOB '[0-9]*' THEN 1 ELSE 0 END, CAST(D.Descricao AS REAL), D.Descricao, DG.Ordem";
 
             return await _sqlAsyncConnection.QueryAsync<DerivacaoGradeResult>(sql, codCarrinho, (int)codItemCarrinho, codGrade);
         }

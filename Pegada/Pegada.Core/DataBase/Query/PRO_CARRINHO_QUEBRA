@@ -21,4 +21,17 @@ AND C.CodPessoaPreposto = '@CodPessoaPreposto'
 AND C.CodMarca = '1' 
 -- Carrinho.m quebraForCarrinho (PegadaIOS): a condição de disponibilidade é sempre verdadeira, então item de
 -- Pronta Entrega ('DISPONIVEL' ou data do Estoque Futuro) entra no carrinho já aberto em vez de abrir outro.
-AND (IFNULL(IC.DataDisponibilidade, 'NULL') = 'NULL' OR (IC.DataDisponibilidade IS NOT NULL AND IC.DataDisponibilidade <> 'NULL'));
+AND (IFNULL(IC.DataDisponibilidade, 'NULL') = 'NULL' OR (IC.DataDisponibilidade IS NOT NULL AND IC.DataDisponibilidade <> 'NULL'))
+-- Pronta Entrega (regra do cliente): além do mesmo CD (CodFabrica), o carrinho só recebe itens da mesma categoria
+-- de estoque: AVULSO (caixa com IndEstoqueAvulso), FUTURA (item com data do lote, todas as datas juntas) ou DISPONIVEL.
+AND ('-1' = '@CategoriaPE' OR NOT EXISTS (
+        SELECT 1
+          FROM TBT_ITEM_CARRINHO IC2
+         WHERE IC2.CodCarrinho = C.CodCarrinho
+           AND CASE WHEN EXISTS (SELECT 1 FROM TBT_ITEM_PRONTA_ENTREGA IPE
+                                  WHERE IPE.CodItemProntaEntrega = IC2.CodItemProntaEntrega
+                                    AND IFNULL(IPE.IndEstoqueAvulso, 0) > 0) THEN 'AVULSO'
+                    WHEN IFNULL(IC2.DataDisponibilidade, 'DISPONIVEL') IN ('DISPONIVEL', 'NULL', '') THEN 'DISPONIVEL'
+                    ELSE 'FUTURA'
+               END <> '@CategoriaPE'
+    ));

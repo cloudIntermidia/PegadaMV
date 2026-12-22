@@ -44,7 +44,7 @@
                             AbsoluteLayout.LayoutBounds="0,0,1,1"
                             AbsoluteLayout.LayoutFlags="All" />
 
-            <Frame AbsoluteLayout.LayoutBounds="0.5,0.5,830,316"
+            <Frame AbsoluteLayout.LayoutBounds="{Binding BindingContext.BoundsPopup, Source={x:Reference this}}"
                    AbsoluteLayout.LayoutFlags="PositionProportional"
                    Padding="0" HasShadow="True" CornerRadius="10" IsClippedToBounds="True"
                    BackgroundColor="White">
@@ -85,21 +85,29 @@
                     <Label AbsoluteLayout.LayoutBounds="91,214,70,30" Style="{StaticResource gradeValor}"
                            Text="{Binding BindingContext.QtdTotal, Source={x:Reference this}}" />
 
+                    <!-- Estoque Avulso: título da linha de máximo -->
+                    <Label AbsoluteLayout.LayoutBounds="20,245,141,30" Text="Estoque Máx." Style="{StaticResource gradeCabecalho}"
+                           IsVisible="{Binding BindingContext.Avulso, Source={x:Reference this}}" />
+
                     <!-- Grade -->
-                    <ScrollView AbsoluteLayout.LayoutBounds="162,141,650,142" Orientation="Horizontal"
+                    <ScrollView AbsoluteLayout.LayoutBounds="{Binding BindingContext.BoundsGrade, Source={x:Reference this}}" Orientation="Horizontal"
                                 HorizontalScrollBarVisibility="Always">
                         <StackLayout Orientation="Horizontal" Spacing="1" Padding="0,0,0,0"
                                      BindableLayout.ItemsSource="{Binding BindingContext.Linhas, Source={x:Reference this}}">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate>
-                                    <AbsoluteLayout WidthRequest="70" HeightRequest="138">
+                                    <AbsoluteLayout WidthRequest="70" HeightRequest="{Binding AlturaColuna}">
                                         <Button AbsoluteLayout.LayoutBounds="5,5,60,35" Text="+" Style="{StaticResource gradeBotao}"
                                                 Command="{Binding MaisCommand}" />
                                         <Label AbsoluteLayout.LayoutBounds="0,41,70,30" Style="{StaticResource gradeCabecalho}"
                                                FontAttributes="Bold" Text="{Binding DescricaoExibicao}" />
                                         <Label AbsoluteLayout.LayoutBounds="0,72,70,30" Style="{StaticResource gradeValor}"
                                                Text="{Binding Qtd}" />
-                                        <Button AbsoluteLayout.LayoutBounds="5,103,60,35" Text="-" Style="{StaticResource gradeBotao}"
+                                        <!-- Estoque Avulso: linha própria com o saldo (máximo) do tamanho -->
+                                        <Label AbsoluteLayout.LayoutBounds="0,103,70,30" FontSize="15" TextColor="#555"
+                                               BackgroundColor="#F2F2F2" HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                                               Text="{Binding Maximo}" IsVisible="{Binding TemMaximo}" />
+                                        <Button AbsoluteLayout.LayoutBounds="{Binding BoundsMenos}" Text="-" Style="{StaticResource gradeBotao}"
                                                 Command="{Binding MenosCommand}" />
                                     </AbsoluteLayout>
                                 </DataTemplate>

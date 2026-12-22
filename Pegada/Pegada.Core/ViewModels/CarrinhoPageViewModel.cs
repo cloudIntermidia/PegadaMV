@@ -190,6 +190,38 @@ namespace Pegada.Core.ViewModels
             // Excluir em qualquer item; Editar/Desmembrar fora da Pronta Entrega — só depois de tocar/marcar um item.
             MostraAcoesItem = temItem;
             MostraEditarDesmembrarItem = temItem && !prontaEntrega;
+            // Pronta Entrega: Editar só para item de Estoque Avulso (vendido por par); Desmembrar continua oculto.
+            MostraEditarItemAvulso = false;
+            if (temItem && prontaEntrega)
+                _ = AtualizarEditarItemAvulso(PedidoSelecionado);
+        }
+
+        private bool _mostraEditarItemAvulso;
+        public bool MostraEditarItemAvulso
+        {
+            get { return _mostraEditarItemAvulso; }
+            set { SetProperty(ref _mostraEditarItemAvulso, value); RaisePropertyChanged(nameof(MostraEditarItem)); }
+        }
+
+        public bool MostraEditarItem => MostraEditarDesmembrarItem || MostraEditarItemAvulso;
+
+        private async Task AtualizarEditarItemAvulso(CarrinhoCommandResult pedido)
+        {
+            try
+            {
+                var marcados = pedido?.Itens?.Where(x => x.ItemChecado).ToList() ?? new List<ItemCommandResult>();
+                var item = marcados.Count == 1 ? marcados[0] : (marcados.Count == 0 && _itemTocado ? ItemSelecionado : null);
+                if (item == null)
+                    return;
+                var repositorio = ServiceLocator.Current.GetInstance<Pegada.Core.Repositories.EdicaoGradeItemRepository>();
+                bool avulso = await repositorio.ItemEhAvulso(item.CodCarrinho, item.CodItemCarrinho);
+                if (ReferenceEquals(pedido, PedidoSelecionado))
+                    MostraEditarItemAvulso = avulso;
+            }
+            catch
+            {
+                MostraEditarItemAvulso = false;
+            }
         }
 
         private bool _mostraAcoesItem;
@@ -203,7 +235,7 @@ namespace Pegada.Core.ViewModels
         public bool MostraEditarDesmembrarItem
         {
             get { return _mostraEditarDesmembrarItem; }
-            set { SetProperty(ref _mostraEditarDesmembrarItem, value); }
+            set { SetProperty(ref _mostraEditarDesmembrarItem, value); RaisePropertyChanged(nameof(MostraEditarItem)); }
         }
 
         private ItemCommandResult _itemSelecionado;
