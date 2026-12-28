@@ -564,11 +564,11 @@
                                IsVisible="{Binding IsMostraPreco}" Text="{Binding ., Converter={StaticResource ValorPVLParaMoeda}}"
                                FontSize="11" FontFamily="{StaticResource RobotoNormalFont}" />
 
-                        <!-- iconEstoqueAvulso (190,33,25,25) -->
+                        <!-- iconEstoqueAvulso (190,33,25,25): abre a Pronta Entrega do modelo (pedido do cliente; no iOS vai para o B2B) -->
                         <ffimageloading:CachedImage FadeAnimationEnabled="False" FadeAnimationForCachedImages="False" Margin="0,33,40,0" HorizontalOptions="End" VerticalOptions="Start" WidthRequest="25" HeightRequest="25" DownsampleToViewSize="False" Aspect="AspectFit"
                             Source="{Binding ExibeEstoqueAvulso, Converter={StaticResource BoleanoParaImagem}, ConverterParameter=',e_a.png'}">
                             <ffimageloading:CachedImage.GestureRecognizers>
-                                <TapGestureRecognizer Command="{Binding DirecionarB2bCommand}" CommandParameter="{Binding .}"/>
+                                <TapGestureRecognizer Command="{Binding DirecionarEstoqueAvulsoCommand}" CommandParameter="{Binding .}"/>
                             </ffimageloading:CachedImage.GestureRecognizers>
                         </ffimageloading:CachedImage>
                         <!-- Quantidade do estoque avulso do modelo/cor, centralizada embaixo do ícone (mesmo padrão do caminhão/caixa azul) -->
